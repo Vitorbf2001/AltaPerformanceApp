@@ -518,6 +518,16 @@ export default function App() {
       );
     }
 
+    if (active === "postQuestionnaire") {
+      return (
+        <AthletePostQuestionnaire
+          athletes={athletes}
+          onAddPostTrainingLoad={handleAddPostTrainingLoad}
+          setActive={setActive}
+        />
+      );
+    }
+
     if (active === "pre") {
       return (
         <PreTraining
@@ -634,11 +644,12 @@ export default function App() {
             Carga interna, academia e ACWR
           </p>
 
-          <div className="grid grid-cols-3 gap-2 mt-4">
+          <div className="grid grid-cols-2 gap-2 mt-4">
             {[
               ["dashboard", "Início"],
               ["athletes", "Atletas"],
-              ["questionnaire", "Questionário"],
+              ["questionnaire", "Pré-treino"],
+              ["postQuestionnaire", "Pós-treino"],
             ].map(([id, label]) => (
               <button
                 key={id}
