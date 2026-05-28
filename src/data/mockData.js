@@ -1,0 +1,147 @@
+export const initialAthletes = [
+  {
+    id: 1,
+    name: "João Gabriel",
+    category: "Sub-17",
+    birthDate: "2009-03-18",
+    birthYear: 2009,
+    age: 17,
+    position: "Volante",
+    dominantFoot: "Direito",
+    height: 178,
+    weight: 72.4,
+    status: "Ativo",
+    shirt: 8,
+    photo: "",
+    notes:
+      "Atleta com boa resposta a sessões de alta intensidade. Monitorar fadiga após jogos.",
+  },
+  {
+    id: 2,
+    name: "Pedro Henrique",
+    category: "Sub-17",
+    birthDate: "2008-11-07",
+    birthYear: 2008,
+    age: 17,
+    position: "Extremo",
+    dominantFoot: "Esquerdo",
+    height: 174,
+    weight: 68.1,
+    status: "Atenção",
+    shirt: 11,
+    photo: "",
+    notes:
+      "Relatou maior dor muscular na última sessão. Reduzir exposição se necessário.",
+  },
+  {
+    id: 3,
+    name: "Lucas Martins",
+    category: "Sub-16",
+    birthDate: "2010-01-29",
+    birthYear: 2010,
+    age: 16,
+    position: "Zagueiro",
+    dominantFoot: "Direito",
+    height: 185,
+    weight: 77.9,
+    status: "Transição",
+    shirt: 4,
+    photo: "",
+    notes:
+      "Retorno gradual. Priorizar controle de carga e resposta de prontidão.",
+  },
+  {
+    id: 4,
+    name: "Rafael Souza",
+    category: "Sub-15",
+    birthDate: "2011-08-13",
+    birthYear: 2011,
+    age: 15,
+    position: "Atacante",
+    dominantFoot: "Direito",
+    height: 171,
+    weight: 64.8,
+    status: "Ativo",
+    shirt: 9,
+    photo: "",
+    notes:
+      "Boa tolerância a volume. Atenção ao acúmulo semanal em microciclos com jogo.",
+  },
+];
+
+export const loadData = [
+  { date: "Seg", ua: 380, acwr: 0.92, pse: 5, readiness: 8 },
+  { date: "Ter", ua: 520, acwr: 1.04, pse: 6, readiness: 7 },
+  { date: "Qua", ua: 720, acwr: 1.22, pse: 8, readiness: 6 },
+  { date: "Qui", ua: 310, acwr: 0.88, pse: 4, readiness: 9 },
+  { date: "Sex", ua: 610, acwr: 1.18, pse: 7, readiness: 7 },
+  { date: "Sáb", ua: 880, acwr: 1.46, pse: 9, readiness: 5 },
+  { date: "Dom", ua: 160, acwr: 0.74, pse: 2, readiness: 8 },
+];
+
+export const categoryLoad = [
+  { category: "Sub-15", ua: 1940 },
+  { category: "Sub-16", ua: 2230 },
+  { category: "Sub-17", ua: 3580 },
+  { category: "Sub-20", ua: 3120 },
+];
+
+export const preTraining = [
+  {
+    athlete: "João Gabriel",
+    sleep: 4,
+    fatigue: 2,
+    soreness: 3,
+    stress: 2,
+    mood: 4,
+    readiness: 8,
+  },
+  {
+    athlete: "Pedro Henrique",
+    sleep: 3,
+    fatigue: 4,
+    soreness: 5,
+    stress: 3,
+    mood: 3,
+    readiness: 5,
+  },
+  {
+    athlete: "Lucas Martins",
+    sleep: 5,
+    fatigue: 2,
+    soreness: 2,
+    stress: 1,
+    mood: 5,
+    readiness: 9,
+  },
+];
+
+export const gymSessions = [
+  {
+    athlete: "João Gabriel",
+    date: "20/05",
+    type: "Força",
+    exercise: "Agachamento",
+    sets: "4x6",
+    load: "80kg",
+    rpe: 7,
+  },
+  {
+    athlete: "Pedro Henrique",
+    date: "20/05",
+    type: "Potência",
+    exercise: "Saltos",
+    sets: "3x5",
+    load: "Peso corporal",
+    rpe: 6,
+  },
+  {
+    athlete: "Lucas Martins",
+    date: "19/05",
+    type: "Preventivo",
+    exercise: "Nordic",
+    sets: "3x5",
+    load: "Peso corporal",
+    rpe: 8,
+  },
+];
