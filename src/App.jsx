@@ -10,6 +10,7 @@ import PreTraining from "./pages/PreTraining.jsx";
 import PostTraining from "./pages/PostTraining.jsx";
 import Gym from "./pages/Gym.jsx";
 import AthleteQuestionnaire from "./pages/AthleteQuestionnaire.jsx";
+import AthletePostQuestionnaire from "./pages/AthletePostQuestionnaire.jsx";
 
 import {
   getAthletes,
@@ -65,6 +66,7 @@ export default function App() {
   const [notification, setNotification] = useState(null);
 
   const isPublicQuestionnaire = routeHash === "#/questionario";
+  const isPublicPostTraining = routeHash === "#/pos-treino";
 
   const showNotification = (message, type = "success") => {
     setNotification({ message, type });
@@ -245,6 +247,7 @@ export default function App() {
     } catch (error) {
       console.error("Erro ao salvar carga pós-treino:", error);
       showNotification("Erro ao salvar carga pós-treino.", "danger");
+      throw error;
     }
   };
 
@@ -410,6 +413,56 @@ export default function App() {
     </div>
   );
 
+  const notificationContent = notification && (
+    <div
+      style={{
+        position: "fixed",
+        top: "16px",
+        left: "50%",
+        transform: "translateX(-50%)",
+        zIndex: 999999,
+        pointerEvents: "none",
+        width: "auto",
+        height: "auto",
+        background: "transparent",
+      }}
+    >
+      <div
+        style={{
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: "8px",
+          padding: "8px 14px",
+          borderRadius: "999px",
+          fontSize: "12px",
+          fontWeight: 500,
+          whiteSpace: "nowrap",
+          boxShadow: "0 8px 20px rgba(15, 23, 42, 0.12)",
+          border:
+            notification.type === "danger"
+              ? "1px solid #fecaca"
+              : "1px solid #bbf7d0",
+          color: notification.type === "danger" ? "#b91c1c" : "#047857",
+          backgroundColor:
+            notification.type === "danger" ? "#fef2f2" : "#ecfdf5",
+        }}
+      >
+        <span
+          style={{
+            width: "8px",
+            height: "8px",
+            borderRadius: "999px",
+            backgroundColor:
+              notification.type === "danger" ? "#ef4444" : "#10b981",
+          }}
+        />
+
+        {notification.message}
+      </div>
+    </div>
+  );
+
   const content = useMemo(() => {
     if (isLoading) {
       return loadingContent;
@@ -460,6 +513,16 @@ export default function App() {
         <AthleteQuestionnaire
           athletes={athletes}
           onAddPreTrainingResponse={handleAddPreTrainingResponse}
+          setActive={setActive}
+        />
+      );
+    }
+
+    if (active === "postQuestionnaire") {
+      return (
+        <AthletePostQuestionnaire
+          athletes={athletes}
+          onAddPostTrainingLoad={handleAddPostTrainingLoad}
           setActive={setActive}
         />
       );
@@ -532,55 +595,7 @@ export default function App() {
   if (isPublicQuestionnaire) {
     return (
       <div className="min-h-screen bg-slate-50">
-        {notification && (
-          <div
-            style={{
-              position: "fixed",
-              top: "16px",
-              left: "50%",
-              transform: "translateX(-50%)",
-              zIndex: 999999,
-              pointerEvents: "none",
-              width: "auto",
-              height: "auto",
-              background: "transparent",
-            }}
-          >
-            <div
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: "8px",
-                padding: "8px 14px",
-                borderRadius: "999px",
-                fontSize: "12px",
-                fontWeight: 500,
-                whiteSpace: "nowrap",
-                boxShadow: "0 8px 20px rgba(15, 23, 42, 0.12)",
-                border:
-                  notification.type === "danger"
-                    ? "1px solid #fecaca"
-                    : "1px solid #bbf7d0",
-                color: notification.type === "danger" ? "#b91c1c" : "#047857",
-                backgroundColor:
-                  notification.type === "danger" ? "#fef2f2" : "#ecfdf5",
-              }}
-            >
-              <span
-                style={{
-                  width: "8px",
-                  height: "8px",
-                  borderRadius: "999px",
-                  backgroundColor:
-                    notification.type === "danger" ? "#ef4444" : "#10b981",
-                }}
-              />
-
-              {notification.message}
-            </div>
-          </div>
-        )}
+        {notificationContent}
 
         <main className="p-4 md:p-8">
           {isLoading ? (
@@ -596,57 +611,28 @@ export default function App() {
     );
   }
 
+  if (isPublicPostTraining) {
+    return (
+      <div className="min-h-screen bg-slate-50">
+        {notificationContent}
+
+        <main className="p-4 md:p-8">
+          {isLoading ? (
+            loadingContent
+          ) : (
+            <AthletePostQuestionnaire
+              athletes={athletes}
+              onAddPostTrainingLoad={handleAddPostTrainingLoad}
+            />
+          )}
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-slate-50 flex">
-      {notification && (
-        <div
-          style={{
-            position: "fixed",
-            top: "16px",
-            left: "50%",
-            transform: "translateX(-50%)",
-            zIndex: 999999,
-            pointerEvents: "none",
-            width: "auto",
-            height: "auto",
-            background: "transparent",
-          }}
-        >
-          <div
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: "8px",
-              padding: "8px 14px",
-              borderRadius: "999px",
-              fontSize: "12px",
-              fontWeight: 500,
-              whiteSpace: "nowrap",
-              boxShadow: "0 8px 20px rgba(15, 23, 42, 0.12)",
-              border:
-                notification.type === "danger"
-                  ? "1px solid #fecaca"
-                  : "1px solid #bbf7d0",
-              color: notification.type === "danger" ? "#b91c1c" : "#047857",
-              backgroundColor:
-                notification.type === "danger" ? "#fef2f2" : "#ecfdf5",
-            }}
-          >
-            <span
-              style={{
-                width: "8px",
-                height: "8px",
-                borderRadius: "999px",
-                backgroundColor:
-                  notification.type === "danger" ? "#ef4444" : "#10b981",
-              }}
-            />
-
-            {notification.message}
-          </div>
-        </div>
-      )}
+      {notificationContent}
 
       <Sidebar active={active} setActive={setActive} />
 
@@ -658,11 +644,12 @@ export default function App() {
             Carga interna, academia e ACWR
           </p>
 
-          <div className="grid grid-cols-3 gap-2 mt-4">
+          <div className="grid grid-cols-2 gap-2 mt-4">
             {[
               ["dashboard", "Início"],
               ["athletes", "Atletas"],
-              ["questionnaire", "Questionário"],
+              ["questionnaire", "Pré-treino"],
+              ["postQuestionnaire", "Pós-treino"],
             ].map(([id, label]) => (
               <button
                 key={id}
