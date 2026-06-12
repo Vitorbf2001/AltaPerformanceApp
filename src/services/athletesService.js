@@ -4,36 +4,56 @@ function mapAthleteFromSupabase(item) {
   return {
     id: item.id,
     name: item.name || "",
-    category: item.category || "",
     birthDate: item.birth_date || "",
-    birthYear: item.birth_year || "",
     age: item.age || "",
+    birthYear: item.birth_year || "",
+    category: item.category || "",
     position: item.position || "",
-    dominantFoot: item.dominant_foot || "",
+    photo: item.photo || "",
     height: item.height || "",
     weight: item.weight || "",
+    dominantFoot: item.dominant_foot || "",
+    phone: item.phone || "",
+    email: item.email || "",
     status: item.status || "Ativo",
-    shirt: item.shirt || "",
-    photo: item.photo || "",
-    notes: item.notes || "",
+
+    // Novos campos para atletas de qualquer modalidade
+    sport: item.sport || "",
+    sportOther: item.sport_other || "",
+    level: item.level || "",
+    mainGoal: item.main_goal || "",
+    trainingDays: item.training_days || "",
+    trainingLocation: item.training_location || "",
+    equipment: item.equipment || "",
+    injuryHistory: item.injury_history || "",
   };
 }
 
 function mapAthleteToSupabase(athlete) {
   return {
-    name: athlete.name,
-    category: athlete.category,
+    name: athlete.name || "",
     birth_date: athlete.birthDate || null,
-    birth_year: athlete.birthYear ? Number(athlete.birthYear) : null,
     age: athlete.age ? Number(athlete.age) : null,
-    position: athlete.position,
-    dominant_foot: athlete.dominantFoot,
-    height: athlete.height ? Number(athlete.height) : null,
-    weight: athlete.weight ? Number(athlete.weight) : null,
-    status: athlete.status || "Ativo",
-    shirt: athlete.shirt ? Number(athlete.shirt) : null,
+    birth_year: athlete.birthYear ? Number(athlete.birthYear) : null,
+    category: athlete.category || "",
+    position: athlete.position || "",
     photo: athlete.photo || "",
-    notes: athlete.notes || "",
+    height: athlete.height || "",
+    weight: athlete.weight || "",
+    dominant_foot: athlete.dominantFoot || "",
+    phone: athlete.phone || "",
+    email: athlete.email || "",
+    status: athlete.status || "Ativo",
+
+    // Novos campos para atletas de qualquer modalidade
+    sport: athlete.sport || "",
+    sport_other: athlete.sportOther || "",
+    level: athlete.level || "",
+    main_goal: athlete.mainGoal || "",
+    training_days: athlete.trainingDays || "",
+    training_location: athlete.trainingLocation || "",
+    equipment: athlete.equipment || "",
+    injury_history: athlete.injuryHistory || "",
   };
 }
 
