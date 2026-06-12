@@ -41,6 +41,14 @@ import {
   deleteGymRecord,
 } from "./services/gymService.js";
 
+import {
+  getTrainingPlans,
+  createTrainingPlan,
+  updateTrainingPlan,
+  deleteTrainingPlan,
+  markTrainingPlanAsCompleted,
+} from "./services/trainingPlanService.js";
+
 function getInitialRoute() {
   return window.location.hash || "";
 }
@@ -53,11 +61,13 @@ export default function App() {
   const [postTrainingLoads, setPostTrainingLoads] = useState([]);
   const [preTrainingResponses, setPreTrainingResponses] = useState([]);
   const [gymRecords, setGymRecords] = useState([]);
+  const [trainingPlans, setTrainingPlans] = useState([]);
 
   const [isLoadingAthletes, setIsLoadingAthletes] = useState(true);
   const [isLoadingPostTraining, setIsLoadingPostTraining] = useState(true);
   const [isLoadingPreTraining, setIsLoadingPreTraining] = useState(true);
   const [isLoadingGym, setIsLoadingGym] = useState(true);
+  const [isLoadingTrainingPlans, setIsLoadingTrainingPlans] = useState(true);
 
   const [selectedAthlete, setSelectedAthlete] = useState(null);
   const [quickRegisterAthlete, setQuickRegisterAthlete] = useState(null);
@@ -66,7 +76,7 @@ export default function App() {
   const [notification, setNotification] = useState(null);
 
   const isPublicQuestionnaire = routeHash === "#/questionario";
-  const isPublicPostTraining = routeHash === "#/pos-treino";
+  const isPublicPostQuestionnaire = routeHash === "#/pos-treino";
 
   const showNotification = (message, type = "success") => {
     setNotification({ message, type });
@@ -95,23 +105,27 @@ export default function App() {
         setIsLoadingPostTraining(true);
         setIsLoadingPreTraining(true);
         setIsLoadingGym(true);
+        setIsLoadingTrainingPlans(true);
 
         const [
           athletesFromSupabase,
           postTrainingFromSupabase,
           preTrainingFromSupabase,
           gymFromSupabase,
+          trainingPlansFromSupabase,
         ] = await Promise.all([
           getAthletes(),
           getPostTrainingLoads(),
           getPreTrainingResponses(),
           getGymRecords(),
+          getTrainingPlans(),
         ]);
 
         setAthletes(athletesFromSupabase);
         setPostTrainingLoads(postTrainingFromSupabase);
         setPreTrainingResponses(preTrainingFromSupabase);
         setGymRecords(gymFromSupabase);
+        setTrainingPlans(trainingPlansFromSupabase);
       } catch (error) {
         console.error("Erro ao carregar dados do Supabase:", error);
         showNotification("Erro ao carregar dados do Supabase.", "danger");
@@ -120,6 +134,7 @@ export default function App() {
         setIsLoadingPostTraining(false);
         setIsLoadingPreTraining(false);
         setIsLoadingGym(false);
+        setIsLoadingTrainingPlans(false);
       }
     }
 
@@ -193,7 +208,7 @@ export default function App() {
 
   const handleDeleteAthlete = async (athleteId) => {
     const confirmDelete = window.confirm(
-      "Tem certeza que deseja excluir este atleta? Os registros de pré-treino, pós-treino e academia dele também serão removidos."
+      "Tem certeza que deseja excluir este atleta? Os registros de pré-treino, pós-treino, academia e treinos planejados dele também serão removidos."
     );
 
     if (!confirmDelete) return;
@@ -221,6 +236,12 @@ export default function App() {
 
       setGymRecords((currentRecords) =>
         currentRecords.filter(
+          (item) => String(item.athleteId) !== String(athleteId)
+        )
+      );
+
+      setTrainingPlans((currentPlans) =>
+        currentPlans.filter(
           (item) => String(item.athleteId) !== String(athleteId)
         )
       );
@@ -396,11 +417,84 @@ export default function App() {
     }
   };
 
+  const handleAddTrainingPlan = async (newTrainingPlan) => {
+    try {
+      const trainingPlanCreated = await createTrainingPlan(newTrainingPlan);
+
+      setTrainingPlans((currentPlans) => [
+        trainingPlanCreated,
+        ...currentPlans,
+      ]);
+
+      showNotification("Treino planejado salvo com sucesso.");
+    } catch (error) {
+      console.error("Erro ao salvar treino planejado:", error);
+      showNotification("Erro ao salvar treino planejado.", "danger");
+      throw error;
+    }
+  };
+
+  const handleUpdateTrainingPlan = async (updatedTrainingPlan) => {
+    try {
+      const trainingPlanUpdated = await updateTrainingPlan(updatedTrainingPlan);
+
+      setTrainingPlans((currentPlans) =>
+        currentPlans.map((item) =>
+          String(item.id) === String(trainingPlanUpdated.id)
+            ? trainingPlanUpdated
+            : item
+        )
+      );
+
+      showNotification("Treino planejado editado com sucesso.");
+    } catch (error) {
+      console.error("Erro ao editar treino planejado:", error);
+      showNotification("Erro ao editar treino planejado.", "danger");
+    }
+  };
+
+  const handleDeleteTrainingPlan = async (trainingPlanId) => {
+    try {
+      await deleteTrainingPlan(trainingPlanId);
+
+      setTrainingPlans((currentPlans) =>
+        currentPlans.filter((item) => String(item.id) !== String(trainingPlanId))
+      );
+
+      showNotification("Treino planejado excluído.", "danger");
+    } catch (error) {
+      console.error("Erro ao excluir treino planejado:", error);
+      showNotification("Erro ao excluir treino planejado.", "danger");
+    }
+  };
+
+  const handleCompleteTrainingPlan = async (trainingPlanId) => {
+    try {
+      const trainingPlanUpdated = await markTrainingPlanAsCompleted(
+        trainingPlanId
+      );
+
+      setTrainingPlans((currentPlans) =>
+        currentPlans.map((item) =>
+          String(item.id) === String(trainingPlanUpdated.id)
+            ? trainingPlanUpdated
+            : item
+        )
+      );
+
+      showNotification("Treino marcado como concluído.");
+    } catch (error) {
+      console.error("Erro ao concluir treino planejado:", error);
+      showNotification("Erro ao concluir treino planejado.", "danger");
+    }
+  };
+
   const isLoading =
     isLoadingAthletes ||
     isLoadingPostTraining ||
     isLoadingPreTraining ||
-    isLoadingGym;
+    isLoadingGym ||
+    isLoadingTrainingPlans;
 
   const loadingContent = (
     <div className="min-h-[50vh] flex items-center justify-center">
@@ -413,52 +507,20 @@ export default function App() {
     </div>
   );
 
-  const notificationContent = notification && (
-    <div
-      style={{
-        position: "fixed",
-        top: "16px",
-        left: "50%",
-        transform: "translateX(-50%)",
-        zIndex: 999999,
-        pointerEvents: "none",
-        width: "auto",
-        height: "auto",
-        background: "transparent",
-      }}
-    >
-      <div
-        style={{
-          display: "inline-flex",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: "8px",
-          padding: "8px 14px",
-          borderRadius: "999px",
-          fontSize: "12px",
-          fontWeight: 500,
-          whiteSpace: "nowrap",
-          boxShadow: "0 8px 20px rgba(15, 23, 42, 0.12)",
-          border:
-            notification.type === "danger"
-              ? "1px solid #fecaca"
-              : "1px solid #bbf7d0",
-          color: notification.type === "danger" ? "#b91c1c" : "#047857",
-          backgroundColor:
-            notification.type === "danger" ? "#fef2f2" : "#ecfdf5",
-        }}
-      >
-        <span
-          style={{
-            width: "8px",
-            height: "8px",
-            borderRadius: "999px",
-            backgroundColor:
-              notification.type === "danger" ? "#ef4444" : "#10b981",
-          }}
-        />
-
-        {notification.message}
+  const planningPlaceholder = (
+    <div className="min-h-[50vh] flex items-center justify-center">
+      <div className="bg-white border border-purple-100 rounded-3xl px-6 py-6 shadow-sm text-center max-w-xl">
+        <p className="text-xs font-bold text-purple-600 uppercase tracking-wide">
+          Próxima etapa
+        </p>
+        <h2 className="text-2xl font-black text-slate-950 mt-2">
+          Aba Planejamento
+        </h2>
+        <p className="text-sm text-slate-500 mt-2">
+          O app já está carregando e salvando treinos planejados no Supabase.
+          Agora vamos criar a tela visual para selecionar o atleta, puxar o
+          esporte automaticamente e montar o treino.
+        </p>
       </div>
     </div>
   );
@@ -475,6 +537,7 @@ export default function App() {
           postTrainingLoads={postTrainingLoads}
           preTrainingResponses={preTrainingResponses}
           gymRecords={gymRecords}
+          trainingPlans={trainingPlans}
           onQuickRegister={handleQuickRegister}
           onEditAthlete={handleStartEditAthlete}
           onDeleteAthlete={handleDeleteAthlete}
@@ -490,6 +553,7 @@ export default function App() {
           postTrainingLoads={postTrainingLoads}
           preTrainingResponses={preTrainingResponses}
           gymRecords={gymRecords}
+          trainingPlans={trainingPlans}
           onSelectAthlete={handleSelectAthlete}
           setActive={setActive}
         />
@@ -508,6 +572,10 @@ export default function App() {
       );
     }
 
+    if (active === "planning") {
+      return planningPlaceholder;
+    }
+
     if (active === "questionnaire") {
       return (
         <AthleteQuestionnaire
@@ -518,7 +586,7 @@ export default function App() {
       );
     }
 
-    if (active === "postQuestionnaire") {
+    if (active === "post-questionnaire") {
       return (
         <AthletePostQuestionnaire
           athletes={athletes}
@@ -576,6 +644,7 @@ export default function App() {
         postTrainingLoads={postTrainingLoads}
         preTrainingResponses={preTrainingResponses}
         gymRecords={gymRecords}
+        trainingPlans={trainingPlans}
         setActive={setActive}
         onSelectAthlete={handleSelectAthlete}
       />
@@ -590,7 +659,58 @@ export default function App() {
     postTrainingLoads,
     preTrainingResponses,
     gymRecords,
+    trainingPlans,
   ]);
+
+  const notificationContent = notification && (
+    <div
+      style={{
+        position: "fixed",
+        top: "16px",
+        left: "50%",
+        transform: "translateX(-50%)",
+        zIndex: 999999,
+        pointerEvents: "none",
+        width: "auto",
+        height: "auto",
+        background: "transparent",
+      }}
+    >
+      <div
+        style={{
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: "8px",
+          padding: "8px 14px",
+          borderRadius: "999px",
+          fontSize: "12px",
+          fontWeight: 500,
+          whiteSpace: "nowrap",
+          boxShadow: "0 8px 20px rgba(15, 23, 42, 0.12)",
+          border:
+            notification.type === "danger"
+              ? "1px solid #fecaca"
+              : "1px solid #bbf7d0",
+          color: notification.type === "danger" ? "#b91c1c" : "#047857",
+          backgroundColor:
+            notification.type === "danger" ? "#fef2f2" : "#ecfdf5",
+        }}
+      >
+        <span
+          style={{
+            width: "8px",
+            height: "8px",
+            borderRadius: "999px",
+            backgroundColor:
+              notification.type === "danger" ? "#ef4444" : "#10b981",
+          }}
+        />
+
+        {notification.message}
+      </div>
+    </div>
+  );
 
   if (isPublicQuestionnaire) {
     return (
@@ -611,7 +731,7 @@ export default function App() {
     );
   }
 
-  if (isPublicPostTraining) {
+  if (isPublicPostQuestionnaire) {
     return (
       <div className="min-h-screen bg-slate-50">
         {notificationContent}
@@ -638,18 +758,20 @@ export default function App() {
 
       <main className="flex-1 p-4 md:p-8 overflow-hidden">
         <div className="md:hidden mb-5 bg-slate-950 text-white rounded-3xl p-4">
-          <h1 className="font-bold">Base Performance</h1>
+          <h1 className="font-bold">Alta Performance</h1>
 
           <p className="text-sm text-slate-400">
-            Carga interna, academia e ACWR
+            Treinos, carga interna, recuperação e performance
           </p>
 
-          <div className="grid grid-cols-2 gap-2 mt-4">
+          <div className="grid grid-cols-3 gap-2 mt-4">
             {[
               ["dashboard", "Início"],
               ["athletes", "Atletas"],
-              ["questionnaire", "Pré-treino"],
-              ["postQuestionnaire", "Pós-treino"],
+              ["planning", "Treinos"],
+              ["questionnaire", "Pré"],
+              ["post-questionnaire", "Pós"],
+              ["gym", "Academia"],
             ].map(([id, label]) => (
               <button
                 key={id}
