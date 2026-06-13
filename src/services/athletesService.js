@@ -1,5 +1,23 @@
 import { supabase } from "../lib/supabaseClient.js";
 
+function normalizeNumber(value) {
+  if (value === "" || value === null || value === undefined) {
+    return null;
+  }
+
+  const cleanedValue = String(value)
+    .replace(",", ".")
+    .replace(/[^\d.-]/g, "");
+
+  if (!cleanedValue) {
+    return null;
+  }
+
+  const number = Number(cleanedValue);
+
+  return Number.isNaN(number) ? null : number;
+}
+
 function mapAthleteFromSupabase(item) {
   return {
     id: item.id,
@@ -11,8 +29,10 @@ function mapAthleteFromSupabase(item) {
     category: item.category || "",
     position: item.position || "",
     photo: item.photo || "",
-    height: item.height || "",
-    weight: item.weight || "",
+
+    height: item.height ?? "",
+    weight: item.weight ?? "",
+
     dominantFoot: item.dominant_foot || "",
     phone: item.phone || "",
     email: item.email || "",
@@ -33,17 +53,10 @@ function mapAthleteFromSupabase(item) {
 }
 
 function mapAthleteToSupabase(athlete) {
-  const age =
-    athlete.age !== "" && athlete.age !== null && athlete.age !== undefined
-      ? Number(athlete.age)
-      : null;
-
-  const birthYear =
-    athlete.birthYear !== "" &&
-    athlete.birthYear !== null &&
-    athlete.birthYear !== undefined
-      ? Number(athlete.birthYear)
-      : null;
+  const age = normalizeNumber(athlete.age);
+  const birthYear = normalizeNumber(athlete.birthYear);
+  const height = normalizeNumber(athlete.height);
+  const weight = normalizeNumber(athlete.weight);
 
   return {
     name: athlete.name?.trim() || "",
@@ -54,8 +67,10 @@ function mapAthleteToSupabase(athlete) {
     category: athlete.category || "",
     position: athlete.position || "",
     photo: athlete.photo || "",
-    height: athlete.height || "",
-    weight: athlete.weight || "",
+
+    height,
+    weight,
+
     dominant_foot: athlete.dominantFoot || "",
     phone: athlete.phone || "",
     email: athlete.email || "",
