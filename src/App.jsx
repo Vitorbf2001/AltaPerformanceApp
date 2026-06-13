@@ -11,6 +11,7 @@ import PostTraining from "./pages/PostTraining.jsx";
 import Gym from "./pages/Gym.jsx";
 import AthleteQuestionnaire from "./pages/AthleteQuestionnaire.jsx";
 import AthletePostQuestionnaire from "./pages/AthletePostQuestionnaire.jsx";
+import Planning from "./pages/Planning.jsx";
 
 import {
   getAthletes,
@@ -507,24 +508,6 @@ export default function App() {
     </div>
   );
 
-  const planningPlaceholder = (
-    <div className="min-h-[50vh] flex items-center justify-center">
-      <div className="bg-white border border-purple-100 rounded-3xl px-6 py-6 shadow-sm text-center max-w-xl">
-        <p className="text-xs font-bold text-purple-600 uppercase tracking-wide">
-          Próxima etapa
-        </p>
-        <h2 className="text-2xl font-black text-slate-950 mt-2">
-          Aba Planejamento
-        </h2>
-        <p className="text-sm text-slate-500 mt-2">
-          O app já está carregando e salvando treinos planejados no Supabase.
-          Agora vamos criar a tela visual para selecionar o atleta, puxar o
-          esporte automaticamente e montar o treino.
-        </p>
-      </div>
-    </div>
-  );
-
   const content = useMemo(() => {
     if (isLoading) {
       return loadingContent;
@@ -573,7 +556,16 @@ export default function App() {
     }
 
     if (active === "planning") {
-      return planningPlaceholder;
+      return (
+        <Planning
+          athletes={athletes}
+          trainingPlans={trainingPlans}
+          onAddTrainingPlan={handleAddTrainingPlan}
+          onUpdateTrainingPlan={handleUpdateTrainingPlan}
+          onDeleteTrainingPlan={handleDeleteTrainingPlan}
+          onCompleteTrainingPlan={handleCompleteTrainingPlan}
+        />
+      );
     }
 
     if (active === "questionnaire") {
