@@ -3,10 +3,11 @@ import { supabase } from "../lib/supabaseClient.js";
 function mapAthleteFromSupabase(item) {
   return {
     id: item.id,
+
     name: item.name || "",
     birthDate: item.birth_date || "",
-    age: item.age || "",
-    birthYear: item.birth_year || "",
+    age: item.age ?? "",
+    birthYear: item.birth_year ?? "",
     category: item.category || "",
     position: item.position || "",
     photo: item.photo || "",
@@ -17,7 +18,6 @@ function mapAthleteFromSupabase(item) {
     email: item.email || "",
     status: item.status || "Ativo",
 
-    // Novos campos para atletas de qualquer modalidade
     sport: item.sport || "",
     sportOther: item.sport_other || "",
     level: item.level || "",
@@ -26,15 +26,31 @@ function mapAthleteFromSupabase(item) {
     trainingLocation: item.training_location || "",
     equipment: item.equipment || "",
     injuryHistory: item.injury_history || "",
+
+    createdAt: item.created_at || "",
+    updatedAt: item.updated_at || "",
   };
 }
 
 function mapAthleteToSupabase(athlete) {
+  const age =
+    athlete.age !== "" && athlete.age !== null && athlete.age !== undefined
+      ? Number(athlete.age)
+      : null;
+
+  const birthYear =
+    athlete.birthYear !== "" &&
+    athlete.birthYear !== null &&
+    athlete.birthYear !== undefined
+      ? Number(athlete.birthYear)
+      : null;
+
   return {
-    name: athlete.name || "",
+    name: athlete.name?.trim() || "",
     birth_date: athlete.birthDate || null,
-    age: athlete.age ? Number(athlete.age) : null,
-    birth_year: athlete.birthYear ? Number(athlete.birthYear) : null,
+    age,
+    birth_year: birthYear,
+
     category: athlete.category || "",
     position: athlete.position || "",
     photo: athlete.photo || "",
@@ -45,15 +61,16 @@ function mapAthleteToSupabase(athlete) {
     email: athlete.email || "",
     status: athlete.status || "Ativo",
 
-    // Novos campos para atletas de qualquer modalidade
     sport: athlete.sport || "",
-    sport_other: athlete.sportOther || "",
+    sport_other: athlete.sport === "Outro" ? athlete.sportOther || "" : "",
     level: athlete.level || "",
     main_goal: athlete.mainGoal || "",
     training_days: athlete.trainingDays || "",
     training_location: athlete.trainingLocation || "",
     equipment: athlete.equipment || "",
     injury_history: athlete.injuryHistory || "",
+
+    updated_at: new Date().toISOString(),
   };
 }
 
@@ -68,7 +85,7 @@ export async function getAthletes() {
     throw error;
   }
 
-  return data.map(mapAthleteFromSupabase);
+  return (data || []).map(mapAthleteFromSupabase);
 }
 
 export async function createAthlete(athlete) {
@@ -76,8 +93,8 @@ export async function createAthlete(athlete) {
 
   const { data, error } = await supabase
     .from("athletes")
-    .insert(athleteToInsert)
-    .select()
+    .insert([athleteToInsert])
+    .select("*")
     .single();
 
   if (error) {
@@ -89,13 +106,17 @@ export async function createAthlete(athlete) {
 }
 
 export async function updateAthlete(athlete) {
+  if (!athlete.id) {
+    throw new Error("ID do atleta não encontrado para edição.");
+  }
+
   const athleteToUpdate = mapAthleteToSupabase(athlete);
 
   const { data, error } = await supabase
     .from("athletes")
     .update(athleteToUpdate)
     .eq("id", athlete.id)
-    .select()
+    .select("*")
     .single();
 
   if (error) {
