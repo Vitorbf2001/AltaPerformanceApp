@@ -11,6 +11,7 @@ import PostTraining from "./pages/PostTraining.jsx";
 import Gym from "./pages/Gym.jsx";
 import AthleteQuestionnaire from "./pages/AthleteQuestionnaire.jsx";
 import AthletePostQuestionnaire from "./pages/AthletePostQuestionnaire.jsx";
+import AthleteMyTraining from "./pages/AthleteMyTraining.jsx";
 import Planning from "./pages/Planning.jsx";
 
 import {
@@ -78,6 +79,7 @@ export default function App() {
 
   const isPublicQuestionnaire = routeHash === "#/questionario";
   const isPublicPostQuestionnaire = routeHash === "#/pos-treino";
+  const isPublicMyTraining = routeHash === "#/meu-treino";
 
   const showNotification = (message, type = "success") => {
     setNotification({ message, type });
@@ -469,10 +471,14 @@ export default function App() {
     }
   };
 
-  const handleCompleteTrainingPlan = async (trainingPlanId) => {
+  const handleCompleteTrainingPlan = async (
+    trainingPlanId,
+    completionData = {}
+  ) => {
     try {
       const trainingPlanUpdated = await markTrainingPlanAsCompleted(
-        trainingPlanId
+        trainingPlanId,
+        completionData
       );
 
       setTrainingPlans((currentPlans) =>
@@ -483,10 +489,11 @@ export default function App() {
         )
       );
 
-      showNotification("Treino marcado como concluído.");
+      showNotification("Treino registrado com sucesso.");
     } catch (error) {
       console.error("Erro ao concluir treino planejado:", error);
       showNotification("Erro ao concluir treino planejado.", "danger");
+      throw error;
     }
   };
 
@@ -734,6 +741,27 @@ export default function App() {
           ) : (
             <AthletePostQuestionnaire
               athletes={athletes}
+              onAddPostTrainingLoad={handleAddPostTrainingLoad}
+            />
+          )}
+        </main>
+      </div>
+    );
+  }
+
+  if (isPublicMyTraining) {
+    return (
+      <div className="min-h-screen bg-slate-50">
+        {notificationContent}
+
+        <main className="p-4 md:p-8">
+          {isLoading ? (
+            loadingContent
+          ) : (
+            <AthleteMyTraining
+              athletes={athletes}
+              trainingPlans={trainingPlans}
+              onCompleteTrainingPlan={handleCompleteTrainingPlan}
               onAddPostTrainingLoad={handleAddPostTrainingLoad}
             />
           )}
