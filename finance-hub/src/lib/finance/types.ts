@@ -62,6 +62,7 @@ export interface Transaction {
   installment_group_id?: string | null;
   installment_number?: number | null;
   installment_total?: number | null;
+  goal_id?: string | null;
 }
 
 export interface MemberIncome {

@@ -2,7 +2,7 @@
 
 Gestão financeira pessoal e do casal: transações, contas, orçamento, despesas recorrentes, divisão de despesas e previsão de fechamento do mês. PWA responsiva, em português, com dados em **Supabase (PostgreSQL + Auth + RLS)**.
 
-> Status: **Fases 1 e 2 concluídas (fundação + MVP financeiro)**. Veja [`docs/ROADMAP.md`](docs/ROADMAP.md) para o que está pronto, o que falta e como testar.
+> Status: **Fases 1, 2 e 3 concluídas (fundação, MVP financeiro e gestão avançada)**. Veja [`docs/ROADMAP.md`](docs/ROADMAP.md) para o que está pronto, o que falta e como testar.
 
 ## Stack
 
@@ -32,6 +32,7 @@ npm run dev                  # http://localhost:3000
 2. Aplique as migrações, em ordem:
    - `supabase/migrations/20261211000001_init.sql` — esquema, RLS, funções, auditoria.
    - `supabase/migrations/20261211000002_storage.sql` — bucket privado de comprovantes.
+   - `supabase/migrations/20261212000001_fase3.sql` — metas, assinaturas, validação de comprovantes.
 
    Pelo CLI: `npx supabase link --project-ref <ref>` e `npx supabase db push`. Ou cole os arquivos no SQL Editor.
 3. Em **Authentication → URL Configuration**, defina o *Site URL* (ex.: `https://seu-app.vercel.app`) e adicione `https://seu-app.vercel.app/auth/callback` às *Redirect URLs*.
@@ -42,7 +43,7 @@ npm run dev                  # http://localhost:3000
 |---|---|
 | `npm run dev` | Servidor de desenvolvimento |
 | `npm run build` / `npm start` | Build e execução de produção |
-| `npm test` | 102 testes: cálculos financeiros + integração do banco (RLS, regras contábeis) |
+| `npm test` | 126 testes: cálculos financeiros + integração do banco (RLS, regras contábeis) |
 | `npm run typecheck` | TypeScript estrito |
 | `npm run lint` | ESLint (config do Next) |
 

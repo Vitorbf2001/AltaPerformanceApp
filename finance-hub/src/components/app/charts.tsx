@@ -56,7 +56,7 @@ export function MonthlyBars({ data, series, stacked = false, height = 260 }: { d
   );
 }
 
-export function BalanceLine({ data, height = 240 }: { data: Array<{ month: string; balance: number }>; height?: number }) {
+export function BalanceLine({ data, height = 240, name = "Saldo no fim do mês" }: { data: Array<{ month: string; balance: number }>; height?: number; name?: string }) {
   return (
     <ResponsiveContainer width="100%" height={height}>
       <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
@@ -65,7 +65,7 @@ export function BalanceLine({ data, height = 240 }: { data: Array<{ month: strin
         <YAxis tickFormatter={compact} width={52} {...axis} />
         <ReferenceLine y={0} stroke="var(--muted-foreground)" strokeDasharray="3 3" />
         <Tooltip content={<TooltipBox labelFormatter={(l) => formatMonthLabel(l)} />} />
-        <Line type="monotone" dataKey="balance" name="Saldo no fim do mês" stroke="var(--series-1)" strokeWidth={2} dot={{ r: 4, strokeWidth: 2, stroke: "var(--card)", fill: "var(--series-1)" }} activeDot={{ r: 5 }} />
+        <Line type="monotone" dataKey="balance" name={name} stroke="var(--series-1)" strokeWidth={2} dot={{ r: 4, strokeWidth: 2, stroke: "var(--card)", fill: "var(--series-1)" }} activeDot={{ r: 5 }} />
       </LineChart>
     </ResponsiveContainer>
   );

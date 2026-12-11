@@ -33,9 +33,10 @@ export interface AppData {
   canWrite: boolean;
   isAdmin: boolean;
   today: string;
+  spaceId: string;
 }
 
-export type TxDraft = Partial<TxInput> & { id?: string | null; amountText?: string };
+export type TxDraft = Partial<TxInput> & { id?: string | null; amountText?: string; receipt_path?: string | null };
 
 interface Ctx extends AppData {
   openTransaction: (draft?: TxDraft) => void;

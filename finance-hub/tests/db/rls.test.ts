@@ -10,6 +10,7 @@ import path from "node:path";
 const root = path.resolve(import.meta.dirname, "../..");
 const stub = readFileSync(path.join(root, "tests/db/supabase-stub.sql"), "utf8");
 const migration = readFileSync(path.join(root, "supabase/migrations/20261211000001_init.sql"), "utf8");
+const phase3 = readFileSync(path.join(root, "supabase/migrations/20261212000001_fase3.sql"), "utf8");
 
 const VITOR = "11111111-1111-1111-1111-111111111111";
 const GIULIA = "22222222-2222-2222-2222-222222222222";
@@ -64,6 +65,7 @@ beforeAll(async () => {
   db = new PGlite();
   await db.exec(stub);
   await db.exec(migration);
+  await db.exec(phase3);
   await db.exec(`insert into auth.users (id, email) values
     ('${VITOR}', 'vitor@example.com'), ('${GIULIA}', 'giulia@example.com'), ('${MALLORY}', 'mallory@example.com');`);
   space = (await one<{ create_space: string }>(VITOR, "select create_space('Casa', 'Vitor')")).create_space;
@@ -263,5 +265,71 @@ describe("estorno com rastreabilidade", () => {
     const r = await one<{ total: string }>(VITOR, "select sum(amount_cents)::text as total from transactions where id = $1 or reversal_of = $1", [orig.id]);
     expect(r.total).toBe("0");
     await expect(insertTx(VITOR, { amount_cents: -1 })).rejects.toThrow(/tx_amount_valid/);
+  });
+});
+
+describe("Fase 3 — metas, assinaturas e comprovantes", () => {
+  let poupanca: string;
+  let goal: string;
+  beforeAll(async () => {
+    poupanca = (
+      await one<{ id: string }>(VITOR, "insert into accounts (space_id, name, kind, scope) values ($1, 'Caixinha Viagem', 'savings', 'shared') returning id", [space])
+    ).id;
+    goal = (
+      await one<{ id: string }>(
+        VITOR,
+        "insert into goals (space_id, name, target_cents, monthly_cents, account_id, category_id) values ($1, 'Viagem', 1000000, 80000, $2, $3) returning id",
+        [space, poupanca, cat["Viagem"]],
+      )
+    ).id;
+  });
+
+  it("aporte em meta é transferência para a conta da meta", async () => {
+    await insertTx(VITOR, { type: "transfer", account_id: aptoAcc, to_account_id: poupanca, goal_id: goal, category_id: cat["Viagem"], amount_cents: 80000 });
+    const r = await one<{ n: string }>(GIULIA, "select count(*)::text as n from transactions where goal_id = $1", [goal]);
+    expect(r.n).toBe("1");
+  });
+
+  it("meta não aceita despesa nem transferência fora da conta da meta", async () => {
+    await expect(insertTx(VITOR, { type: "expense", category_id: cat["Mercado"], goal_id: goal, account_id: aptoAcc })).rejects.toThrow(/nunca despesas/);
+    await expect(insertTx(VITOR, { type: "transfer", account_id: personalAcc, to_account_id: aptoAcc, goal_id: goal, scope: "personal" })).rejects.toThrow(/conta vinculada/);
+  });
+
+  it("meta exige categoria de reserva/meta e conta que não seja cartão", async () => {
+    await expect(as(VITOR, "insert into goals (space_id, name, target_cents, category_id) values ($1, 'X', 100, $2)", [space, cat["Mercado"]])).rejects.toThrow(/reserva ou meta/);
+    const card = await one<{ id: string }>(VITOR, "insert into accounts (space_id, name, kind, scope, closing_day, due_day) values ($1, 'Cartão', 'credit_card', 'shared', 5, 12) returning id", [space]);
+    await expect(as(VITOR, "insert into goals (space_id, name, target_cents, account_id) values ($1, 'X', 100, $2)", [space, card.id])).rejects.toThrow(/não cartão/);
+  });
+
+  it("apenas uma reserva de emergência ativa; alvo calculado por meses", async () => {
+    await as(VITOR, "insert into goals (space_id, name, kind, emergency_months) values ($1, 'Reserva', 'emergency', 6)", [space]);
+    await expect(as(VITOR, "insert into goals (space_id, name, kind, emergency_months) values ($1, 'Reserva 2', 'emergency', 3)", [space])).rejects.toThrow(/duplicate|goals_one_emergency/);
+    await expect(as(VITOR, "insert into goals (space_id, name, kind) values ($1, 'Sem alvo', 'goal')", [space])).rejects.toThrow(/goals_target_required/);
+  });
+
+  it("meta pessoal da Giulia é invisível para o Vitor sem autorização; leitor não cria metas", async () => {
+    await as(GIULIA, "update space_members set share_personal = false where id = $1", [giuliaMember]);
+    await as(GIULIA, "insert into goals (space_id, name, target_cents, scope, owner_member_id) values ($1, 'Curso', 50000, 'personal', $2)", [space, giuliaMember]);
+    const seen = await as(VITOR, "select id from goals where name = 'Curso'");
+    expect(seen).toHaveLength(0);
+    await expect(as(MALLORY, "insert into goals (space_id, name, target_cents) values ($1, 'Hack', 100)", [space])).rejects.toThrow(/row-level security/);
+  });
+
+  it("assinatura cancelada não pode continuar ativa", async () => {
+    await expect(
+      as(VITOR, "insert into recurring_rules (space_id, description, type, amount_cents, owner_member_id, responsible_member_id, start_date, is_subscription, active, cancelled_on) values ($1, 'Netflix', 'expense', 4490, $2, $2, '2026-01-15', true, true, '2026-12-01')", [space, vitorMember]),
+    ).rejects.toThrow(/recurring_cancel_consistent/);
+    const r = await one<{ id: string }>(
+      VITOR,
+      "insert into recurring_rules (space_id, description, type, amount_cents, owner_member_id, responsible_member_id, start_date, is_subscription) values ($1, 'Netflix', 'expense', 4490, $2, $2, '2026-01-15', true) returning id",
+      [space, vitorMember],
+    );
+    await as(VITOR, "update recurring_rules set active = false, cancelled_on = '2026-12-11' where id = $1", [r.id]);
+  });
+
+  it("comprovante só pode apontar para a pasta da própria transação", async () => {
+    const t = await insertTx(VITOR, { category_id: cat["Mercado"], account_id: aptoAcc });
+    await as(VITOR, "update transactions set receipt_path = $1 where id = $2", [`${space}/${t.id}/nota.pdf`, t.id]);
+    await expect(as(VITOR, "update transactions set receipt_path = $1 where id = $2", [`${space}/outra/nota.pdf`, t.id])).rejects.toThrow(/comprovante inválido/);
   });
 });

@@ -17,3 +17,9 @@
 | 13 | Gráficos de barras horizontais em vez de pizza | Comparação de categorias mais legível; paleta categórica fixa validada para daltonismo; vermelho reservado para "acima do orçamento". |
 | 14 | Service worker sem cache de dados | Dados financeiros sempre da rede; nada sensível fica no aparelho. |
 | 15 | Mês fechado bloqueado por trigger | Garante histórico imutável; correções entram como ajuste/estorno em mês aberto. |
+| 16 | Assinaturas como recorrências marcadas (`is_subscription`) | Reaproveita geração idempotente, reajustes e prevenção de duplicidade; o caixa reflete só o mês da cobrança. |
+| 17 | Situação da fatura calculada (FIFO), sem tabela de faturas | Evita estado duplicado e inconsistências; pagamento continua sendo uma transferência comum. |
+| 18 | Metas com conta vinculada; aporte = transferência com `goal_id` | O dinheiro permanece no patrimônio e nunca vira consumo; o banco rejeita despesa vinculada a meta. |
+| 19 | Reserva de emergência com alvo dinâmico | Meses × despesas essenciais (histórico ou orçamento), recalculado automaticamente; valor fixo opcional. |
+| 20 | Alertas calculados, não armazenados | Sempre coerentes com os dados; push fica para etapa posterior. |
+| 21 | Upload de comprovante direto do navegador ao Storage | O arquivo não passa pelo servidor do app; RLS do Storage + validação do caminho no banco garantem isolamento. |

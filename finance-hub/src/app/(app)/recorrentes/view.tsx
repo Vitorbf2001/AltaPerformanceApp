@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 import { Bell, Pause, Pencil, Play, Plus, Repeat, Trash2, Wand2 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -22,7 +23,7 @@ import type { RecurringRuleRow } from "@/lib/data/rows";
 
 type Rule = RecurringRuleRow & { categoryName: string; accountName: string; responsibleName: string; monthly: number; history: Array<{ from: string; amount: number; note: string | null }> };
 
-export function RecurringView({ month, rules, occurrences, alerts }: { month: string; rules: Rule[]; occurrences: Array<{ tx: TxLite; due: string; status: EffectiveStatus }>; alerts: Array<{ id: string; description: string; amount: number; due: string; days: number; type: string }> }) {
+export function RecurringView({ month, rules, occurrences, alerts, subscriptionCount }: { month: string; subscriptionCount: number; rules: Rule[]; occurrences: Array<{ tx: TxLite; due: string; status: EffectiveStatus }>; alerts: Array<{ id: string; description: string; amount: number; due: string; days: number; type: string }> }) {
   const { canWrite } = useAppData();
   const { pending, run } = useRun();
   const [editing, setEditing] = useState<Rule | "new" | null>(null);
@@ -83,7 +84,17 @@ export function RecurringView({ month, rules, occurrences, alerts }: { month: st
         <CardHeader className="flex-row items-start justify-between gap-3">
           <div>
             <CardTitle>Regras ({active.length} ativas)</CardTitle>
-            <CardDescription>Compromisso mensal equivalente em despesas: {formatBRL(monthlyTotal)}</CardDescription>
+            <CardDescription>
+              Compromisso mensal equivalente em despesas: {formatBRL(monthlyTotal)}
+              {subscriptionCount ? (
+                <>
+                  {" "}· {subscriptionCount} assinatura(s) ativa(s) em{" "}
+                  <Link href="/assinaturas" className="font-medium text-primary underline-offset-2 hover:underline">
+                    Assinaturas
+                  </Link>
+                </>
+              ) : null}
+            </CardDescription>
           </div>
           {canWrite ? (
             <Button size="sm" variant="outline" onClick={() => setEditing("new")}>

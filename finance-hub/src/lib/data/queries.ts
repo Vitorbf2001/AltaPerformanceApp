@@ -8,6 +8,7 @@ import {
   type AccountRow,
   type BudgetItemRow,
   type CategoryRow,
+  type GoalRow,
   type ClosingRow,
   type IncomeRow,
   type InviteRow,
@@ -34,7 +35,7 @@ async function fetchAll<T>(
 }
 
 const TX_COLUMNS =
-  "id, type, status, amount_cents, description, category_id, subcategory_id, account_id, to_account_id, scope, owner_member_id, responsible_member_id, payment_method, transaction_date, competence_date, due_date, paid_date, notes, tags, recurring_rule_id, occurrence_date, installment_group_id, installment_number, installment_total, reversal_of, created_at";
+  "id, type, status, amount_cents, description, category_id, subcategory_id, account_id, to_account_id, scope, owner_member_id, responsible_member_id, payment_method, transaction_date, competence_date, due_date, paid_date, notes, tags, recurring_rule_id, occurrence_date, installment_group_id, installment_number, installment_total, reversal_of, receipt_path, goal_id, created_at";
 
 function mapTx(r: Record<string, unknown>): TransactionRow {
   return { ...(r as unknown as TransactionRow), amount_cents: num(r.amount_cents), tags: (r.tags as string[]) ?? [] };
@@ -146,7 +147,7 @@ export const loadRecurringRules = cache(async (spaceId: string): Promise<Recurri
   const { data, error } = await supabase
     .from("recurring_rules")
     .select(
-      "id, description, type, amount_cents, is_variable, category_id, account_id, to_account_id, scope, owner_member_id, responsible_member_id, payment_method, frequency, day_of_month, start_date, end_date, autopay, alert_days_before, adjustment_note, active",
+      "id, description, type, amount_cents, is_variable, category_id, account_id, to_account_id, scope, owner_member_id, responsible_member_id, payment_method, frequency, day_of_month, start_date, end_date, autopay, alert_days_before, adjustment_note, active, is_subscription, cancelled_on, cancel_reason",
     )
     .eq("space_id", spaceId)
     .order("active", { ascending: false })
@@ -164,6 +165,24 @@ export const loadRuleAmounts = cache(async (spaceId: string): Promise<RuleAmount
     .order("effective_from", { ascending: false });
   if (error) throw new Error(error.message);
   return (data ?? []).map((r) => ({ ...(r as RuleAmountRow), amount_cents: num(r.amount_cents) }));
+});
+
+export const loadGoals = cache(async (spaceId: string): Promise<GoalRow[]> => {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("goals")
+    .select("id, name, kind, target_cents, emergency_months, initial_cents, monthly_cents, deadline, account_id, category_id, scope, owner_member_id, responsible_member_ids, color, notes, archived")
+    .eq("space_id", spaceId)
+    .order("kind", { ascending: false })
+    .order("name");
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((g) => ({
+    ...(g as GoalRow),
+    target_cents: g.target_cents === null ? null : num(g.target_cents),
+    emergency_months: g.emergency_months === null ? null : Number(g.emergency_months),
+    initial_cents: num(g.initial_cents),
+    monthly_cents: num(g.monthly_cents),
+  }));
 });
 
 export const loadInvites = cache(async (spaceId: string): Promise<InviteRow[]> => {

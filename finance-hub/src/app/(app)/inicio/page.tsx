@@ -3,7 +3,9 @@ import Link from "next/link";
 import { AlertTriangle, ArrowDownCircle, ArrowUpCircle, CalendarClock, CircleDollarSign, Gauge, Landmark, PiggyBank, Sparkles, TrendingUp, Wallet, Clock } from "lucide-react";
 import { getAppContext, monthFromParams, VIEW_LABEL } from "@/lib/data/context";
 import { buildMonth, monthlySeries } from "@/lib/data/month";
-import { filterTxByView } from "@/lib/data/queries";
+import { filterTxByView, loadGoals } from "@/lib/data/queries";
+import { inView } from "@/lib/data/scope";
+import { goalMovements, goalProgress } from "@/lib/finance/goals";
 import { toTxLite } from "@/lib/data/draft";
 import { addDaysISO, formatDateShort, formatMonthLabel, monthEnd, monthOf } from "@/lib/finance/dates";
 import { formatBRL, sumCents } from "@/lib/finance/money";
@@ -56,7 +58,20 @@ export default async function Inicio({ searchParams }: { searchParams: SP }) {
   const firstMonth = series[0]!.month;
   const opening = sumCents(allVisible.filter((t) => isReserveTx(t) && monthOf(t.competence_date) < firstMonth).map((t) => t.amount_cents));
   const monthlyReserve = series.map((s) => sumCents(allVisible.filter((t) => isReserveTx(t) && monthOf(t.competence_date) === s.month).map((t) => t.amount_cents)));
-  const reserveSeries = series.map((s, i) => ({ month: s.month, balance: opening + sumCents(monthlyReserve.slice(0, i + 1)) }));
+  const categorySeries = series.map((s, i) => ({ month: s.month, balance: opening + sumCents(monthlyReserve.slice(0, i + 1)) }));
+
+  // Metas: total guardado (saldo inicial + aportes − retiradas). Se houver reserva de emergência
+  // cadastrada como meta, o gráfico usa o saldo dela; senão, os aportes com categoria de reserva.
+  const goals = inView(await loadGoals(ctx.space.id), ctx).filter((g) => !g.archived);
+  const goalsSaved = sumCents(goals.map((g) => goalProgress(g, d.txAll, ctx.today).current));
+  const emergencyGoal = goals.find((g) => g.kind === "emergency");
+  const emergencyMoves = emergencyGoal ? goalMovements(emergencyGoal, d.txAll).filter((m) => m.status === "paid") : [];
+  const reserveSeries = emergencyGoal
+    ? series.map((s) => ({
+        month: s.month,
+        balance: emergencyGoal.initial_cents + sumCents(emergencyMoves.filter((m) => monthOf(m.date) <= s.month).map((m) => (m.direction === "in" ? m.amount : -m.amount))),
+      }))
+    : categorySeries;
 
   const f = d.forecast;
   const expectedTotalExpenses = d.summary.expensesPaid + d.summary.expensesPending + (isPast ? 0 : d.remainingVariable);
@@ -147,7 +162,17 @@ export default async function Inicio({ searchParams }: { searchParams: SP }) {
         <StatCard label="Despesas pagas" cents={d.summary.expensesPaid} icon={ArrowUpCircle} explain="Despesas de consumo pagas com competência neste mês (inclui compras no cartão; o pagamento da fatura não é contado de novo)." />
         <StatCard label="Despesas pendentes" cents={d.summary.expensesPending} icon={Clock} tone={d.summary.expensesOverdue ? "negative" : "none"} hint={d.summary.expensesOverdue ? `${formatBRL(d.summary.expensesOverdue)} vencidas` : "Previstas + pendentes"} explain="Despesas previstas ou pendentes com competência neste mês, ainda não pagas." />
         <StatCard label="Despesas previstas até o fim do mês" cents={expectedTotalExpenses} icon={CalendarClock} explain={`Pagas (${formatBRL(d.summary.expensesPaid)}) + pendentes (${formatBRL(d.summary.expensesPending)}) + orçamento variável ainda não gasto (${formatBRL(isPast ? 0 : d.remainingVariable)}).`} />
-        <StatCard label="Reservado para metas" cents={d.reservedTotal} icon={PiggyBank} hint={d.pendingContributions ? `Faltam ${formatBRL(d.pendingContributions)} do planejado` : "Aportes do mês em dia"} explain="Transferências com categoria de reserva ou meta realizadas neste mês. Aportes não são consumo: o dinheiro continua sendo seu patrimônio." />
+        <StatCard
+          label="Total reservado para metas"
+          cents={goals.length ? goalsSaved : d.reservedTotal}
+          icon={PiggyBank}
+          hint={`Aportado no mês: ${formatBRL(d.reservedTotal)}${d.pendingContributions ? ` · faltam ${formatBRL(d.pendingContributions)} do planejado` : ""}`}
+          explain={
+            goals.length
+              ? "Soma do saldo das metas e da reserva (saldo inicial + aportes − retiradas). Aportes não são consumo: o dinheiro continua sendo patrimônio, só não está disponível para gastos do mês."
+              : "Transferências com categoria de reserva ou meta realizadas neste mês. Cadastre metas em Metas e reservas para acompanhar o total acumulado."
+          }
+        />
         <StatCard
           label="Economia projetada"
           cents={d.projectedSavings}
@@ -256,10 +281,10 @@ export default async function Inicio({ searchParams }: { searchParams: SP }) {
         <Card>
           <CardHeader>
             <CardTitle>Reserva de emergência</CardTitle>
-            <CardDescription>Aportes acumulados (transferências com categoria de reserva)</CardDescription>
+            <CardDescription>{emergencyGoal ? "Saldo da reserva no fim de cada mês" : "Aportes acumulados (transferências com categoria de reserva)"}</CardDescription>
           </CardHeader>
           <CardContent>
-            <BalanceLine data={reserveSeries} height={200} />
+            <BalanceLine data={reserveSeries} height={200} name="Reserva" />
           </CardContent>
         </Card>
         <Card>

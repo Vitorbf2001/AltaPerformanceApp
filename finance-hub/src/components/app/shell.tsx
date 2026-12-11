@@ -4,6 +4,8 @@ import { usePathname } from "next/navigation";
 import { useTransition } from "react";
 import { Plus, Menu, LogOut, Check, Wallet } from "lucide-react";
 import { NAV, UPCOMING, MOBILE_NAV } from "./nav";
+import { AlertsBell } from "./alerts-bell";
+import type { AppAlert } from "@/lib/finance/calendar";
 import { useAppData } from "./app-data";
 import { ThemeToggle } from "./theme";
 import { ViewSwitcher } from "./view-switcher";
@@ -22,13 +24,14 @@ interface ShellProps {
   spaceId: string;
   userName: string;
   view: ViewMode;
+  alerts: AppAlert[];
 }
 
 function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function AppShell({ children, spaceName, spaces, spaceId, userName, view }: ShellProps) {
+export function AppShell({ children, spaceName, spaces, spaceId, userName, view, alerts }: ShellProps) {
   const pathname = usePathname();
   const { openTransaction, canWrite } = useAppData();
   const [, start] = useTransition();
@@ -138,6 +141,7 @@ export function AppShell({ children, spaceName, spaces, spaceId, userName, view 
           <span className="text-sm font-semibold lg:hidden">Finance Hub</span>
           <div className="ml-auto flex items-center gap-2">
             <ViewSwitcher view={view} />
+            <AlertsBell alerts={alerts} />
             <div className="lg:hidden">
               <ThemeToggle />
             </div>

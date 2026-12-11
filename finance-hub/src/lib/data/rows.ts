@@ -36,6 +36,7 @@ export interface TransactionRow extends Transaction {
   notes: string | null;
   tags: string[];
   reversal_of: string | null;
+  receipt_path: string | null;
   created_at: string;
 }
 
@@ -70,6 +71,28 @@ export interface RecurringRuleRow {
   alert_days_before: number;
   adjustment_note: string | null;
   active: boolean;
+  is_subscription: boolean;
+  cancelled_on: string | null;
+  cancel_reason: string | null;
+}
+
+export interface GoalRow {
+  id: string;
+  name: string;
+  kind: "goal" | "emergency";
+  target_cents: number | null;
+  emergency_months: number | null;
+  initial_cents: number;
+  monthly_cents: number;
+  deadline: string | null;
+  account_id: string | null;
+  category_id: string | null;
+  scope: "personal" | "shared";
+  owner_member_id: string | null;
+  responsible_member_ids: string[];
+  color: string;
+  notes: string | null;
+  archived: boolean;
 }
 
 export interface RuleAmountRow {

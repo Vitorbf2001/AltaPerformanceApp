@@ -59,7 +59,8 @@ finance-hub/
 | `accounts` | Contas: corrente, poupança, dinheiro, investimento, cartão, outra. `scope` pessoal/compartilhada; titular; saldo inicial; limite/fechamento/vencimento para cartão |
 | `categories` | `kind` (income/expense/reserve/goal/transfer) define a contabilidade; `nature` fixa/variável; `essential`; subcategorias via `parent_id` |
 | `transactions` | Lançamentos. Datas: transação, competência, vencimento, pagamento. Status armazenado: previsto/pendente/pago/cancelado (**vencido é derivado**). Parcelas (`installment_group_id`), recorrência (`recurring_rule_id` + `occurrence_date`), estorno (`reversal_of`), importação (`import_fingerprint`) |
-| `recurring_rules` + `recurring_rule_amounts` | Regras de recorrência e histórico de reajustes |
+| `recurring_rules` + `recurring_rule_amounts` | Regras de recorrência e histórico de reajustes. Assinaturas são regras com `is_subscription` (+ `cancelled_on`, `cancel_reason`) |
+| `goals` | Metas e reserva de emergência (`kind`): valor desejado (ou meses × despesas essenciais), saldo inicial, aporte mensal, prazo, conta onde o dinheiro fica, responsáveis. Movimentos = transações com `goal_id` |
 | `member_incomes` | Renda líquida planejada por pessoa, com vigência mensal (histórico) |
 | `split_rules` | Regra de divisão com vigência mensal (histórico) |
 | `budget_items` | Orçamento por mês e categoria, com seção (despesas / distribuição) e ordem |
@@ -74,6 +75,9 @@ Dinheiro: **`bigint` em centavos** em todas as colunas. Datas financeiras: `date
 - Trigger `validate_transaction`: categoria compatível com o tipo (despesa só com categoria de consumo; aporte em reserva só como transferência), referências do mesmo espaço.
 - `UNIQUE (recurring_rule_id, occurrence_date)`: impossível gerar a mesma obrigação duas vezes.
 - `UNIQUE (space_id, import_fingerprint)`: impossível importar a mesma linha de extrato duas vezes.
+- Trigger `validate_transaction` (Fase 3): transação com `goal_id` só pode ser transferência que entra/sai da conta da meta; `receipt_path` precisa estar em `<espaço>/<transação>/`.
+- `goals`: no máximo uma reserva de emergência ativa por espaço (índice único parcial); conta da meta não pode ser cartão; categoria só de reserva/meta.
+- Assinatura cancelada não pode continuar ativa (`recurring_cancel_consistent`).
 - Trigger `guard_closed_month`: meses fechados não aceitam inserção/edição/exclusão.
 - Trigger `guard_member_update`: só administradores mudam papéis; o espaço sempre mantém um administrador.
 
@@ -91,6 +95,8 @@ Dinheiro: **`bigint` em centavos** em todas as colunas. Datas financeiras: `date
 
 ## Telas e navegação
 
+- **Seções:** Início, Transações, Planejamento, Calendário, Fixas e recorrentes, Assinaturas, Contas, Cartões, Metas e reservas, Finanças do Casal, Relatórios, Configurações.
+- **Alertas (sino no topo):** calculados a cada carregamento — contas vencidas e a vencer (antecedência da regra), renovações anuais, faturas a vencer/vencidas, uso do limite ≥ 80%, categorias acima do orçamento. Notificações push: etapa posterior.
 - **Desktop:** sidebar com todas as seções, botão "Nova transação", seletor de espaço, tema.
 - **Celular:** barra inferior com Início, Transações, **+** (registrar), Planejamento, Relatórios; menu superior para as demais seções.
 - **Seletor de visão** (topo): Individual (meus lançamentos pessoais) · Casal (compartilhados) · Consolidada (tudo que tenho permissão de ver).

@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Search, Repeat, Layers } from "lucide-react";
+import { Search, Repeat, Layers, Paperclip } from "lucide-react";
+import { openReceipt } from "@/components/app/receipt";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -137,6 +138,11 @@ function Row({ r }: { r: TxView }) {
           {r.scope === "shared" ? <Badge variant="primary">Casal</Badge> : null}
           {r.installment ? <Badge variant="outline"><Layers className="size-3" />{r.installment}</Badge> : null}
           {r.recurring ? <Repeat className="size-3" aria-label="Recorrente" /> : null}
+          {r.tx.draft.receipt_path ? (
+            <button type="button" onClick={() => openReceipt(r.tx.id)} className="inline-flex items-center gap-0.5 hover:text-foreground" aria-label="Ver comprovante">
+              <Paperclip className="size-3" />
+            </button>
+          ) : null}
           {r.tags.map((t) => (
             <Badge key={t} variant="outline">#{t}</Badge>
           ))}

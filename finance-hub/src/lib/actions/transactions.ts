@@ -215,6 +215,7 @@ export async function duplicateTransaction(id: string): Promise<ActionResult<{ i
     paid_date: t.status === "paid" ? today : null,
     notes: t.notes,
     tags: t.tags,
+    goal_id: t.goal_id,
   };
   const { data, error: e2 } = await supabase.from("transactions").insert(copy).select("id").single();
   if (e2) return fail(dbError(e2));
@@ -258,7 +259,7 @@ export async function partialPayment(id: string, amount: string, paidDate: strin
   const part = parsed.data.amount;
   if (t.status === "paid" || t.status === "cancelled") return fail("Somente lançamentos em aberto aceitam pagamento parcial.");
   if (part >= total) return fail("Para quitar o valor total, use 'Marcar como pago'.");
-  const { id: _omit, created_at: _c, updated_at: _u, created_by: _cb, updated_by: _ub, recurring_rule_id: _r, occurrence_date: _o, import_fingerprint: _f, ...rest } = t;
+  const { id: _omit, created_at: _c, updated_at: _u, created_by: _cb, updated_by: _ub, recurring_rule_id: _r, occurrence_date: _o, import_fingerprint: _f, receipt_path: _rp, ...rest } = t;
   const { error: e1 } = await supabase.from("transactions").insert({
     ...rest,
     space_id: ctx.space.id,
@@ -303,6 +304,7 @@ export async function reverseTransaction(id: string): Promise<ActionResult> {
     competence_date: today,
     paid_date: today,
     reversal_of: id,
+    goal_id: t.goal_id,
     notes: `Estorno do lançamento de ${t.transaction_date}`,
   });
   if (e2) return fail(dbError(e2));

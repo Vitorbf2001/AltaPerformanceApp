@@ -27,6 +27,8 @@ const schema = z
     adjustment_note: z.string().max(200).optional().nullable(),
     /** Data a partir da qual um novo valor vale (reajuste). */
     amount_effective_from: zOptDate,
+    /** Assinatura (Netflix, Spotify...): mesma mecânica de recorrência, com indicadores próprios. */
+    is_subscription: z.boolean().optional(),
   })
   .superRefine((v, ctx) => {
     if (v.type === "transfer" && (!v.account_id || !v.to_account_id)) ctx.addIssue({ code: "custom", message: "Transferência recorrente exige origem e destino." });
@@ -60,6 +62,7 @@ export async function saveRecurringRule(input: z.input<typeof schema>): Promise<
     autopay: v.autopay,
     alert_days_before: v.alert_days_before,
     adjustment_note: v.adjustment_note || null,
+    ...(v.is_subscription !== undefined ? { is_subscription: v.is_subscription } : {}),
   };
   if (v.id) {
     const { data: old } = await supabase.from("recurring_rules").select("amount_cents, start_date").eq("id", v.id).single();
@@ -89,9 +92,35 @@ export async function saveRecurringRule(input: z.input<typeof schema>): Promise<
 export async function toggleRecurringRule(id: string, active: boolean): Promise<ActionResult> {
   if (!zUuid.safeParse(id).success) return fail("Identificador inválido.");
   const { ctx, supabase } = await withContext();
-  const { error } = await supabase.from("recurring_rules").update({ active }).eq("id", id).eq("space_id", ctx.space.id);
+  const patch = active ? { active, cancelled_on: null, cancel_reason: null } : { active };
+  const { error } = await supabase.from("recurring_rules").update(patch).eq("id", id).eq("space_id", ctx.space.id);
   if (error) return fail(dbError(error));
   return done(undefined, active ? "Recorrência reativada." : "Recorrência pausada.");
+}
+
+/**
+ * Cancela uma assinatura: deixa de gerar cobranças a partir da data informada e remove
+ * as cobranças futuras ainda NÃO pagas. Cobranças pagas permanecem no histórico.
+ */
+export async function cancelSubscription(id: string, date: string, reason?: string): Promise<ActionResult> {
+  const parsed = parseOrFail(z.object({ id: zUuid, date: zDate, reason: z.string().max(200).optional() }), { id, date, reason });
+  if ("error" in parsed) return fail(parsed.error);
+  const { ctx, supabase } = await withContext();
+  if (!ctx.canWrite) return fail("Seu perfil é somente leitura.");
+  const { error } = await supabase
+    .from("recurring_rules")
+    .update({ active: false, cancelled_on: parsed.data.date, cancel_reason: parsed.data.reason?.trim() || null })
+    .eq("id", id)
+    .eq("space_id", ctx.space.id);
+  if (error) return fail(dbError(error));
+  await supabase
+    .from("transactions")
+    .delete()
+    .eq("space_id", ctx.space.id)
+    .eq("recurring_rule_id", id)
+    .in("status", ["planned", "pending"])
+    .gte("occurrence_date", parsed.data.date);
+  return done(undefined, "Assinatura cancelada. Cobranças futuras não pagas foram removidas.");
 }
 
 /** Exclui a regra e as ocorrências futuras NÃO pagas. Ocorrências pagas permanecem (histórico). */

@@ -22,6 +22,7 @@ export function toTxLite(t: TransactionRow): TxLite {
     paid_date: t.paid_date ?? null,
     notes: t.notes,
     tags: t.tags,
+    receipt_path: t.receipt_path,
   };
   return {
     id: t.id,

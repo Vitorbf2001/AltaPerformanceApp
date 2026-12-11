@@ -36,7 +36,10 @@ Cancelados não entram em nenhum cálculo.
 - O saldo do cartão fica negativo (dívida). **Limite não é renda** e o cartão não entra no "saldo consolidado".
 - **Pagamento da fatura = transferência** conta corrente → cartão. Reduz o saldo bancário e zera a dívida, **sem gerar nova despesa**.
 - Fatura de uma compra: compras **no dia do fechamento ou depois** vão para a fatura seguinte. Mês da fatura = mês do vencimento.
-- Parcelado no cartão: cada parcela é consumo no mês em que entra na fatura.
+- Parcelado no cartão: cada parcela é consumo no mês em que entra na fatura. O limite é ocupado pelo valor total ainda não pago.
+- **Situação da fatura** (calculada): *aberta* (antes do fechamento), *fechada* (entre fechamento e vencimento), *paga parcialmente*, *paga*, *vencida*. Pagamentos quitam primeiro a dívida anterior ao cadastro e depois as faturas mais antigas (FIFO); excesso vira crédito.
+- **Simulador de compra:** calcula as faturas afetadas e o limite após a compra sem gravar nada; só vira lançamento se o usuário clicar em "Registrar esta compra".
+- Alerta de uso do limite a partir de 80%.
 
 ## 6. Recorrências
 - Cada regra gera a obrigação do mês como **pendente** (despesa) ou **prevista** (receita/valor variável). **Nunca como paga**, nem com débito automático — exige confirmação.
@@ -44,6 +47,21 @@ Cancelados não entram em nenhum cálculo.
 - Se já existe um lançamento manual equivalente no mês (mesma categoria/conta e mesmo valor ou descrição), ele é **vinculado** à regra em vez de duplicado.
 - Reajuste: novo valor com data de vigência; o histórico fica em `recurring_rule_amounts`. Obrigações já geradas não mudam.
 - Anual: equivalente mensal (valor ÷ 12) só para análise; o caixa reflete o mês da cobrança.
+
+### Assinaturas
+- São recorrências marcadas como assinatura. Cada cobrança entra como **pendente** no mês em que ocorre (caixa); o **equivalente mensal** (anual ÷ 12, trimestral ÷ 3) é só para análise.
+- Cancelar: a regra deixa de gerar cobranças a partir da data informada, cobranças futuras **não pagas** são removidas e as pagas continuam no histórico. Economia com cancelamentos = equivalente mensal das canceladas.
+- Renovações anuais geram alerta 30 dias antes.
+
+### Metas e reserva de emergência
+- Cada meta tem uma **conta** onde o dinheiro fica. **Aporte = transferência para essa conta; retirada = transferência dela**, com `goal_id`. Nunca despesa nem receita (o banco rejeita).
+- Saldo da meta = saldo inicial + aportes pagos − retiradas pagas. Agendados aparecem separados. Estorno de aporte reduz o saldo.
+- Projeção: meses restantes = falta ÷ ritmo (aporte mensal planejado ou, sem ele, média dos 3 últimos meses completos). Com prazo: aporte necessário = falta ÷ meses até o prazo (incluindo o atual).
+- Reserva de emergência: meta = meses (3 a 6, configurável) × despesas essenciais mensais (média dos últimos meses completos das categorias essenciais; sem histórico, o orçamento planejado delas) — ou um valor personalizado.
+- O dinheiro das metas continua no patrimônio (contas de ativo), mas não está "disponível para gastar" no mês.
+
+### Comprovantes
+- Arquivos (JPG, PNG, WEBP, PDF até 5 MB) em bucket **privado**, na pasta `<espaço>/<transação>/`. Leitura via link temporário (60 s) somente se a transação for visível ao usuário.
 
 ## 7. Orçamento x realizado
 - Orçamento é **plano**. Realizado = despesas pagas da categoria no mês (competência). Comprometido = pendentes/previstas do mês.

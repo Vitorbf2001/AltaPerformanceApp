@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { getAppContext } from "@/lib/data/context";
-import { loadAccounts, loadAllTransactions, loadBudgetRange, loadCategories, loadIncomes, loadRecurringRules, loadSplitRules } from "@/lib/data/queries";
+import { loadAccounts, loadAllTransactions, loadBudgetRange, loadCategories, loadGoals, loadIncomes, loadRecurringRules, loadSplitRules } from "@/lib/data/queries";
 
 /** Portabilidade (LGPD): exporta tudo que o usuário pode ver neste espaço, em JSON. */
 export async function GET() {
   const ctx = await getAppContext();
-  const [accounts, categories, transactions, incomes, rules, splitRules, budget] = await Promise.all([
+  const [accounts, categories, transactions, incomes, rules, splitRules, budget, goals] = await Promise.all([
     loadAccounts(ctx.space.id),
     loadCategories(ctx.space.id),
     loadAllTransactions(ctx.space.id),
@@ -13,6 +13,7 @@ export async function GET() {
     loadRecurringRules(ctx.space.id),
     loadSplitRules(ctx.space.id),
     loadBudgetRange(ctx.space.id, "2000-01", "2100-12"),
+    loadGoals(ctx.space.id),
   ]);
   const payload = {
     exported_at: new Date().toISOString(),
@@ -27,6 +28,7 @@ export async function GET() {
     recurring_rules: rules,
     split_rules: splitRules,
     budget_items: budget,
+    goals,
   };
   return new NextResponse(JSON.stringify(payload, null, 2), {
     headers: { "Content-Type": "application/json", "Content-Disposition": `attachment; filename="finance-hub-meus-dados.json"`, "Cache-Control": "no-store" },

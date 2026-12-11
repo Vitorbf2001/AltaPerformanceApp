@@ -13,6 +13,7 @@ import { parseQuickAdd } from "@/lib/finance/quickAdd";
 import { formatAmount, parseMoney } from "@/lib/finance/money";
 import { formatDateBR } from "@/lib/finance/dates";
 import { useAppData } from "./app-data";
+import { ReceiptField, uploadReceipt, validateReceipt, RECEIPT_TYPES } from "./receipt";
 import { cn } from "@/lib/utils";
 
 type TxType = "expense" | "income" | "transfer" | "adjustment";
@@ -69,10 +70,11 @@ export function TransactionDialog() {
 }
 
 function TransactionForm() {
-  const { draft, closeTransaction, accounts, categories, members, meId, today } = useAppData();
+  const { draft, closeTransaction, accounts, categories, members, meId, today, spaceId, canWrite } = useAppData();
+  const [file, setFile] = useState<File | null>(null);
   const router = useRouter();
   const [pending, start] = useTransition();
-  const [more, setMore] = useState(!!draft?.id);
+  const [more, setMore] = useState(!!draft?.id || Number(draft?.installments ?? 1) > 1);
   const [quick, setQuick] = useState("");
   const [dups, setDups] = useState<Array<{ id: string; description: string; date: string }> | null>(null);
   const [f, setF] = useState<FormState>(() => ({
@@ -95,7 +97,7 @@ function TransactionForm() {
     paid_date: draft?.paid_date ?? "",
     notes: draft?.notes ?? "",
     tags: (draft?.tags ?? []).join(", "),
-    installments: "1",
+    installments: draft?.installments ? String(draft.installments) : "1",
   }));
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) => setF((s) => ({ ...s, [k]: v }));
 
@@ -166,6 +168,11 @@ function TransactionForm() {
       if (res.data?.duplicates?.length) {
         setDups(res.data.duplicates);
         return;
+      }
+      const newId = res.data?.ids[0];
+      if (file && newId && !f.id) {
+        const err = await uploadReceipt(spaceId, newId, file);
+        if (err) toast.error(`Transação salva, mas o comprovante não foi anexado: ${err}`);
       }
       toast.success(res.message ?? "Salvo.");
       closeTransaction();
@@ -372,7 +379,27 @@ function TransactionForm() {
           <Field label="Observações" className="col-span-2">
             <Textarea value={f.notes} onChange={(e) => set("notes", e.target.value)} maxLength={1000} />
           </Field>
-          <p className="col-span-2 text-[11px] text-muted-foreground">Anexo de comprovante: disponível na Fase 3 (armazenamento já preparado no banco).</p>
+          <div className="col-span-2">
+            {f.id ? (
+              <ReceiptField spaceId={spaceId} txId={f.id} hasReceipt={!!draft?.receipt_path} canWrite={canWrite} />
+            ) : (
+              <Field label="Comprovante (opcional)" hint={file ? file.name : "JPG, PNG, WEBP ou PDF até 5 MB. Fica em armazenamento privado."}>
+                <Input
+                  type="file"
+                  accept={RECEIPT_TYPES.join(",")}
+                  onChange={(e) => {
+                    const chosen = e.target.files?.[0] ?? null;
+                    const err = chosen ? validateReceipt(chosen) : null;
+                    if (err) {
+                      toast.error(err);
+                      e.target.value = "";
+                      setFile(null);
+                    } else setFile(chosen);
+                  }}
+                />
+              </Field>
+            )}
+          </div>
         </div>
       ) : null}
 

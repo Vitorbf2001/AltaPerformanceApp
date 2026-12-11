@@ -64,6 +64,7 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
   }
   const catRows = [...byCat.entries()].map(([name, v]) => ({ name, value: Math.round(v / Math.max(complete.length, 1)) })).sort((a, b) => b.value - a.value);
   const recurringMonthly = sumCents(rules.filter((r) => r.active && r.type === "expense").map((r) => monthlyEquivalent(r.amount_cents, r.frequency)));
+  const subscriptionsMonthly = sumCents(rules.filter((r) => r.active && r.is_subscription && r.type === "expense").map((r) => monthlyEquivalent(r.amount_cents, r.frequency)));
   const fixedAvg = averageOfCompleteMonths(s12.map((s) => ({ value: s.fixed, complete: s.complete })));
 
   // Comparativos
@@ -116,6 +117,7 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
         <StatCard label="Moradia na renda" value={incTotal ? `${percent(housing, incTotal).toLocaleString("pt-BR")}%` : "—"} explain="Categorias de moradia (financiamento, condomínio, aluguel, IPTU, energia, água, gás, internet) ÷ receitas, nos meses completos." />
         <StatCard label="Comprometimento com fixas" value={avgIncome ? `${percent(fixedAvg ?? 0, avgIncome).toLocaleString("pt-BR")}%` : "—"} explain="Média de despesas de categorias fixas ÷ receita média." />
         <StatCard label="Recorrentes (mensal equivalente)" cents={recurringMonthly} explain="Soma das despesas recorrentes ativas convertidas para valor mensal (anuais ÷ 12). Apenas análise: o caixa reflete o mês da cobrança." />
+        <StatCard label="Assinaturas (mensal equivalente)" cents={subscriptionsMonthly} hint={avgIncome ? `${percent(subscriptionsMonthly, avgIncome).toLocaleString("pt-BR")}% da receita média` : undefined} explain="Assinaturas ativas convertidas para valor mensal. Detalhes em Assinaturas." />
         <StatCard label="Maior categoria (média)" value={catRows[0]?.name ?? "—"} hint={catRows[0] ? `${formatBRL(catRows[0].value)}/mês` : undefined} />
         <StatCard label="Gastos médios 3 / 6 / 12 meses" value={[avgN(3), avgN(6), avgN(12)].map((v) => (v === null ? "—" : formatBRL(v).replace("R$ ", ""))).join(" · ")} explain="Médias das despesas dos últimos 3, 6 e 12 meses completos." />
       </section>

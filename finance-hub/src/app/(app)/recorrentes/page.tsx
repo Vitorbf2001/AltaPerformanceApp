@@ -48,7 +48,8 @@ export default async function Recorrentes({ searchParams }: { searchParams: Prom
       />
       <RecurringView
         month={month}
-        rules={rules.map((r) => ({
+        subscriptionCount={rules.filter((r) => r.is_subscription && r.active).length}
+        rules={rules.filter((r) => !r.is_subscription).map((r) => ({
           ...r,
           categoryName: r.category_id ? (cat.get(r.category_id) ?? "—") : "—",
           accountName: r.account_id ? (acc.get(r.account_id) ?? "Conta oculta") : "—",

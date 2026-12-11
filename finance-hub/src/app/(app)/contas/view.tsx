@@ -60,7 +60,7 @@ export function AccountsView({ accounts, total }: { accounts: Acc[]; total: numb
       {cards.length ? (
         <>
           <h2 className="text-sm font-semibold">Cartões de crédito</h2>
-          <p className="-mt-3 text-xs text-muted-foreground">Compras no cartão contam como despesa na data da compra. O pagamento da fatura é uma transferência da conta corrente para o cartão (não gera nova despesa). Gestão completa de faturas: Fase 3.</p>
+          <p className="-mt-3 text-xs text-muted-foreground">Compras no cartão contam como despesa na data da compra. O pagamento da fatura é uma transferência da conta corrente para o cartão (não gera nova despesa). Faturas, parcelas e simulador em <Link href="/cartoes" className="font-medium text-primary hover:underline">Cartões</Link>.</p>
           <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {cards.map((a) => (
               <AccountCard key={a.id} a={a} onEdit={() => setEditing(a)} />

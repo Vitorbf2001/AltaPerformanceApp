@@ -22,19 +22,20 @@ Legenda: ✅ pronto e ligado ao banco · 🟡 parcial · ⏳ pendente (aparece c
 - ✅ Finanças do Casal: rendas, participação, regras de divisão (50/50, proporcional, %, valor fixo) com vigência, contribuição, pendente, sobra por pessoa, transferência necessária para a conta da casa, fechamento mensal com snapshot.
 - ✅ Exportação CSV/Excel (transações e orçamento) e exportação de dados pessoais (JSON).
 
-## Fase 3 — Gestão avançada
-- 🟡 Cartões: cadastro com limite, fechamento e vencimento; compras e pagamento de fatura com contabilização correta; limite disponível e fatura no cálculo da previsão. **Falta:** tela de faturas (atual/futuras), simulador de compra, alertas de uso.
-- ⏳ Assinaturas (módulo dedicado). Hoje podem ser cadastradas como recorrência; a frequência anual já tem equivalente mensal.
-- ⏳ Metas e reservas (módulo dedicado com progresso e projeção). Hoje aportes já podem ser lançados como transferência com categoria de reserva/meta e não contam como consumo.
-- ⏳ Calendário financeiro.
-- 🟡 Relatórios: 12 meses de receitas x despesas, saldo, médias de meses completos, mediana, taxa de poupança, comprometimento, moradia, gastos por categoria, exportação. **Falta:** comparativos trimestre/ano, evolução patrimonial detalhada.
-- ⏳ Upload de comprovantes (o bucket privado e as políticas já existem; falta a interface).
+## Fase 3 — Gestão avançada ✅
+- ✅ **Cartões** (`/cartoes`): limite, uso e limite disponível com alerta (≥ 80%), fatura atual, faturas futuras, situação (aberta/fechada/parcial/paga/vencida), pagamento da fatura (total ou parcial, como transferência), compras por fatura, por categoria e por responsável, parcelamentos em andamento e **simulador de compra parcelada** (não grava nada até confirmar).
+- ✅ **Assinaturas** (`/assinaturas`): serviço, valor, ciclo, próxima cobrança, meio de pagamento, responsável, categoria, status, início; totais mensal/anual equivalentes, ativas, próximos vencimentos, histórico de reajustes, canceladas com motivo, economia com cancelamentos e simulação de economia potencial; alerta de renovação anual.
+- ✅ **Metas e reservas** (`/metas`): valor, saldo inicial, prazo, aporte mensal, responsáveis, conta vinculada, aportes e retiradas (transferências), histórico, progresso, projeção de conclusão, aporte necessário para o prazo, gráfico de evolução. **Reserva de emergência** de 3 a 6 meses de despesas essenciais (ou valor personalizado).
+- ✅ **Calendário financeiro** (`/calendario`): visão mensal e lista; contas a vencer e vencidas, recebimentos, fechamento e vencimento de cartões, assinaturas, recorrências ainda não geradas (com botão para gerar), prazos de metas e aportes planejados; marcar como pago e ações da transação.
+- ✅ **Alertas dentro do app** (sino no topo): vencidas, a vencer, renovações anuais, faturas, limite do cartão, categorias acima do orçamento.
+- ✅ **Comprovantes**: anexar ao criar ou editar, ver (link temporário) e remover; ícone na lista de transações.
+- ✅ **Relatórios**: comparativos mês/trimestre/ano/planejado, por pessoa, patrimônio, valor comprometido com assinaturas. Dashboard passa a mostrar o total guardado em metas e o saldo da reserva de emergência.
 
 ## Fase 4 — Inteligência financeira
 - 🟡 Previsão de fechamento do mês (pronta no dashboard). **Falta:** projeção 3/6/12 meses.
 - ⏳ Simulador de cenários.
 - ⏳ Importação CSV/OFX (a deduplicação por impressão digital já existe no banco: `transactions_unique_import`).
-- 🟡 Alertas: vencidos e próximos vencimentos no dashboard. **Falta:** central de notificações, push.
+- 🟡 Alertas: central de alertas dentro do app pronta (Fase 3). **Falta:** notificações push.
 - ⏳ Exclusão de conta pelo próprio usuário (hoje: exportação dos dados; exclusão exige ação administrativa no Supabase).
 - ⏳ Envio do convite por e-mail (hoje: link para copiar e enviar).
 
@@ -43,7 +44,7 @@ Legenda: ✅ pronto e ligado ao banco · 🟡 parcial · ⏳ pendente (aparece c
 ```bash
 cd finance-hub
 npm install
-npm test           # 102 testes (cálculos + Postgres real via PGlite: migração, RLS, regras)
+npm test           # 126 testes (cálculos + Postgres real via PGlite: migração, RLS, regras)
 npm run typecheck
 npm run lint
 npm run build
@@ -55,9 +56,10 @@ Testes de destaque:
 - `tests/ledger.test.ts` — transferência não é receita, cartão sem contagem dupla, estorno, pagamento parcial.
 - `tests/schedule.test.ts` — recorrências, dia 31, parcelas, faturas.
 - `tests/forecast-couple.test.ts` — previsão de saldo, contribuição do casal, transferência para a conta do apartamento.
+- `tests/phase3.test.ts` — faturas (FIFO, parcial, vencida), limite, simulador, metas e projeção, reserva de emergência, assinaturas (anual x caixa, cancelamento, reajustes), calendário sem duplicidade e alertas.
 - `tests/db/rls.test.ts` — isolamento entre espaços, transações pessoais invisíveis ao parceiro sem permissão, leitor não escreve, duplicidade de recorrência, mês fechado, reserva não pode ser despesa.
 
 Teste manual: configure o Supabase (README), crie a conta, crie o espaço com o plano de exemplo e confira o Planejamento (renda 5.449,00, despesas 3.229,75, não alocado 0,00).
 
 ### Limitação conhecida da verificação
-Os testes de integração rodam contra um Postgres real (PGlite) com as migrações reais, mas **a interface autenticada não foi testada ponta a ponta contra um Supabase em execução** neste ambiente (as imagens/binários do Supabase não puderam ser baixados). Foram verificados: build de produção, redirecionamento de rotas protegidas, cabeçalhos de segurança e renderização das telas de login/cadastro em desktop e celular.
+Os testes de integração rodam contra um Postgres real (PGlite) com as migrações reais (inclusive metas, assinaturas e comprovantes), mas **a interface autenticada não foi testada ponta a ponta contra um Supabase em execução** neste ambiente (as imagens/binários do Supabase não puderam ser baixados). Foram verificados: build de produção, redirecionamento de rotas protegidas, cabeçalhos de segurança e renderização das telas de login/cadastro e das telas da Fase 3 (com dados fictícios, sem banco) em desktop e celular. O envio de comprovantes depende do Storage do Supabase e não pôde ser exercitado aqui.
