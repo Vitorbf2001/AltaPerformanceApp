@@ -119,7 +119,7 @@ export interface ClosingRow {
   month: string;
   snapshot: MonthClosingSnapshot;
   closed_at: string;
-  closed_by: string;
+  closed_by: string | null;
 }
 
 export interface MonthClosingSnapshot {

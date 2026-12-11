@@ -2,7 +2,7 @@
 
 Gestão financeira pessoal e do casal: transações, contas, orçamento, despesas recorrentes, divisão de despesas e previsão de fechamento do mês. PWA responsiva, em português, com dados em **Supabase (PostgreSQL + Auth + RLS)**.
 
-> Status: **Fases 1, 2 e 3 concluídas (fundação, MVP financeiro e gestão avançada)**. Veja [`docs/ROADMAP.md`](docs/ROADMAP.md) para o que está pronto, o que falta e como testar.
+> Status: **Fases 1 a 4 concluídas** (fundação, MVP financeiro, gestão avançada e inteligência financeira). Notificações push ficam para uma próxima etapa. Veja [`docs/ROADMAP.md`](docs/ROADMAP.md) para o que está pronto, o que falta e como testar.
 
 ## Stack
 
@@ -33,9 +33,11 @@ npm run dev                  # http://localhost:3000
    - `supabase/migrations/20261211000001_init.sql` — esquema, RLS, funções, auditoria.
    - `supabase/migrations/20261211000002_storage.sql` — bucket privado de comprovantes.
    - `supabase/migrations/20261212000001_fase3.sql` — metas, assinaturas, validação de comprovantes.
+   - `supabase/migrations/20261213000001_fase4.sql` — histórico de importações, exclusão da própria conta.
 
    Pelo CLI: `npx supabase link --project-ref <ref>` e `npx supabase db push`. Ou cole os arquivos no SQL Editor.
-3. Em **Authentication → URL Configuration**, defina o *Site URL* (ex.: `https://seu-app.vercel.app`) e adicione `https://seu-app.vercel.app/auth/callback` às *Redirect URLs*.
+3. Em **Authentication → URL Configuration**, defina o *Site URL* (ex.: `https://seu-app.vercel.app`) e adicione `https://seu-app.vercel.app/**` às *Redirect URLs*.
+4. (Opcional, para convites por e-mail) veja [`docs/CONFIGURACAO-EMAIL.md`](docs/CONFIGURACAO-EMAIL.md): SMTP próprio e modelos de e-mail.
 
 ### Scripts
 
@@ -43,7 +45,7 @@ npm run dev                  # http://localhost:3000
 |---|---|
 | `npm run dev` | Servidor de desenvolvimento |
 | `npm run build` / `npm start` | Build e execução de produção |
-| `npm test` | 126 testes: cálculos financeiros + integração do banco (RLS, regras contábeis) |
+| `npm test` | 147 testes: cálculos financeiros + integração do banco (RLS, regras contábeis) |
 | `npm run typecheck` | TypeScript estrito |
 | `npm run lint` | ESLint (config do Next) |
 
@@ -57,3 +59,4 @@ Este diretório vive dentro do repositório `AltaPerformanceApp`. Crie um **novo
 - [`docs/REGRAS-FINANCEIRAS.md`](docs/REGRAS-FINANCEIRAS.md) — regras contábeis (o que é despesa, competência x caixa, cartão, reservas...).
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) — fases, status, como testar, pendências.
 - [`docs/DECISOES.md`](docs/DECISOES.md) — registro de decisões técnicas.
+- [`docs/CONFIGURACAO-EMAIL.md`](docs/CONFIGURACAO-EMAIL.md) — envio de convites por e-mail (SMTP e modelos).

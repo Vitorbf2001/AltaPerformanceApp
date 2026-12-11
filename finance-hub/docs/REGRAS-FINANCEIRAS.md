@@ -93,3 +93,20 @@ saldo atual (contas de ativo, pagos até hoje)
 ## 10. Médias e indicadores
 - Médias usam **apenas meses completos**; o mês em andamento é excluído e a interface informa quantos meses entraram.
 - Mediana disponível para despesas.
+
+## 11. Projeção de caixa (3, 6 e 12 meses)
+- **Mês atual:** a previsão detalhada do item 9.
+- **Meses seguintes:** receita = renda líquida planejada de cada pessoa vigente no mês (sem renda planejada, usa receitas já lançadas/recorrentes). Despesa = para cada categoria de consumo, o **maior** entre o orçamento e o que já está comprometido (contas previstas, recorrências ainda não lançadas, parcelas e compras no cartão no mês de **vencimento da fatura**) — nunca a soma. Sem orçamento no mês, vale o último definido.
+- **Saldo total** inclui o dinheiro guardado em metas (é patrimônio). **Saldo livre** = saldo total − o que já está nas metas − aportes planejados.
+- Transferências entre contas próprias e pagamento de fatura não entram (o cartão já entra pela fatura).
+
+## 12. Simulações
+- Cenários são calculados à parte e **não alteram dados**. Aplicar exige confirmação; a renda nova vale a partir do mês escolhido (meses anteriores e fechados preservados).
+- Guardar mais muda o saldo livre, não o patrimônio.
+
+## 13. Importação de extratos
+- Valor do extrato com sinal: negativo = saída (despesa), positivo = entrada (receita). No cartão, entradas (pagamento, estorno) começam como "Ignorar".
+- Linhas importadas entram como **pagas** na data do extrato (competência = data).
+- Impressão digital: conta + data + valor + descrição normalizada (ou FITID do OFX); linhas idênticas no mesmo arquivo recebem um número de ocorrência. Reimportar o mesmo arquivo não duplica nada.
+- Lançamentos manuais com mesmo valor, conta e data próxima aparecem como "possível duplicata" e começam ignorados.
+- Linhas em meses fechados não são importadas.

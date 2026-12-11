@@ -17,6 +17,12 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/icons/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
       { src: "/icons/icon.svg", sizes: "any", type: "image/svg+xml" },
     ],
-    shortcuts: [{ name: "Nova transação", url: "/transacoes?nova=1" }],
+    categories: ["finance", "productivity"],
+    shortcuts: [
+      { name: "Nova transação", url: "/transacoes?nova=1" },
+      { name: "Calendário", url: "/calendario" },
+      { name: "Previsão", url: "/previsao" },
+      { name: "Importar extrato", url: "/importar" },
+    ],
   };
 }

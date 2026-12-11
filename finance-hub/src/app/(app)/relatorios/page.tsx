@@ -7,6 +7,7 @@ import { averageOfCompleteMonths, median } from "@/lib/finance/budget";
 import { addMonthsToMonth, formatMonthLabel, monthOf, monthStart } from "@/lib/finance/dates";
 import { formatBRL, percent, sumCents } from "@/lib/finance/money";
 import { monthlyEquivalent } from "@/lib/finance/recurrence";
+import { categoryComparison } from "@/lib/finance/compare";
 import { PageHeader } from "@/components/app/page-header";
 import { MonthPicker } from "@/components/app/month-picker";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -85,6 +86,9 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
     { label: "Trimestre atual x anterior", inc: [sumCents(qCur.map((s) => s.income)), sumCents(qPrev.map((s) => s.income))], exp: [sumCents(qCur.map((s) => s.expenses)), sumCents(qPrev.map((s) => s.expenses))] },
     { label: `${year} x ${Number(year) - 1} (acumulado até o mês)`, inc: [sumCents(yCur.map((s) => s.income)), sumCents(yPrev.map((s) => s.income))], exp: [sumCents(yCur.map((s) => s.expenses)), sumCents(yPrev.map((s) => s.expenses))] },
   ];
+
+  const catCompare = categoryComparison(txs, month).slice(0, 15);
+  const catLabel = (id: string | null) => (id ? (cat.get(id)?.name ?? "Outras") : "Sem categoria");
 
   // Por pessoa (respeita permissões: só o que é visível)
   const people = ctx.members.map((m) => ({
@@ -167,6 +171,46 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
                 ))}
               </tbody>
             </table>
+          </CardContent>
+        </Card>
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle>Comparativo histórico por categoria — {formatMonthLabel(month)}</CardTitle>
+            <CardDescription>
+              Despesas por competência. Variação contra a média dos 3 meses anteriores (vermelho = gastou mais).{month === monthOf(ctx.today) ? " O mês atual ainda está em andamento." : ""}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="overflow-x-auto">
+            {catCompare.length ? (
+              <table className="w-full min-w-[620px] text-sm">
+                <thead>
+                  <tr className="text-left text-xs text-muted-foreground">
+                    <th className="py-2 font-medium">Categoria</th>
+                    <th className="py-2 text-right font-medium">{formatMonthLabel(month, "short")}</th>
+                    <th className="py-2 text-right font-medium">{formatMonthLabel(addMonthsToMonth(month, -1), "short")}</th>
+                    <th className="py-2 text-right font-medium">Média 3 meses</th>
+                    <th className="py-2 text-right font-medium">{formatMonthLabel(addMonthsToMonth(month, -12), "short")}</th>
+                    <th className="py-2 text-right font-medium">Var. x média</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {catCompare.map((r) => (
+                    <tr key={r.categoryId ?? "none"}>
+                      <td className="py-2 pr-2">{catLabel(r.categoryId)}</td>
+                      <td className="tabular py-2 text-right font-medium">{formatBRL(r.current)}</td>
+                      <td className="tabular py-2 text-right text-muted-foreground">{formatBRL(r.previous)}</td>
+                      <td className="tabular py-2 text-right text-muted-foreground">{r.avg3 === null ? "—" : formatBRL(r.avg3)}</td>
+                      <td className="tabular py-2 text-right text-muted-foreground">{r.sameMonthLastYear ? formatBRL(r.sameMonthLastYear) : "—"}</td>
+                      <td className="tabular py-2 text-right">
+                        <Delta cur={r.current} prev={r.avg3 ?? r.previous} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <p className="py-8 text-center text-sm text-muted-foreground">Sem despesas no período.</p>
+            )}
           </CardContent>
         </Card>
         <Card>

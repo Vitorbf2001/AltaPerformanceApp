@@ -31,20 +31,23 @@ Legenda: ✅ pronto e ligado ao banco · 🟡 parcial · ⏳ pendente (aparece c
 - ✅ **Comprovantes**: anexar ao criar ou editar, ver (link temporário) e remover; ícone na lista de transações.
 - ✅ **Relatórios**: comparativos mês/trimestre/ano/planejado, por pessoa, patrimônio, valor comprometido com assinaturas. Dashboard passa a mostrar o total guardado em metas e o saldo da reserva de emergência.
 
-## Fase 4 — Inteligência financeira
-- 🟡 Previsão de fechamento do mês (pronta no dashboard). **Falta:** projeção 3/6/12 meses.
-- ⏳ Simulador de cenários.
-- ⏳ Importação CSV/OFX (a deduplicação por impressão digital já existe no banco: `transactions_unique_import`).
-- 🟡 Alertas: central de alertas dentro do app pronta (Fase 3). **Falta:** notificações push.
-- ⏳ Exclusão de conta pelo próprio usuário (hoje: exportação dos dados; exclusão exige ação administrativa no Supabase).
-- ⏳ Envio do convite por e-mail (hoje: link para copiar e enviar).
+## Fase 4 — Inteligência financeira ✅
+- ✅ **Previsão** (`/previsao`): saldo bancário atual, fechamento do mês antes dos aportes, disponível após todas as obrigações, valor não alocado do orçamento e **projeção de caixa de 3, 6 e 12 meses** (saldo total e saldo livre, gráfico e tabela). Usa renda planejada com vigência, orçamento (o último definido vale para os meses seguintes) e compromissos já conhecidos: contas previstas, recorrências ainda não lançadas, parcelas e faturas de cartão no mês do vencimento — por categoria vale o maior entre planejado e conhecido, sem soma dupla.
+- ✅ **Simulador de cenários** (mesma tela): valor mensal de categorias (condomínio + R$ 100, mercado em R$ 500), nova renda a partir de um mês, quanto guardar por mês, compra parcelada; atalhos "E se…" para os exemplos. Mostra a diferença no saldo livre, por mês e o primeiro mês no vermelho. **Nada é gravado**; "Aplicar" pede confirmação explícita (orçamento do próximo mês, renda com vigência) e a compra abre o formulário de lançamento para revisão.
+- ✅ **Importação de extratos** (`/importar`): CSV (detecção de separador, aspas, BOM, UTF-8 ou Windows-1252, datas e valores em formato brasileiro, coluna única com sinal ou crédito/débito, D/C, inverter sinais) e **OFX** 1.x/2.x (usa o FITID do banco). Prévia, identificação e ajuste de colunas, sugestão de categoria (histórico + palavras-chave), detecção de duplicatas (já importada, possível duplicata de lançamento manual), linhas que parecem transferência/pagamento de fatura e meses fechados começam como "Ignorar", confirmação antes de gravar, **histórico de importações** com "Desfazer".
+- ✅ **Comparativos históricos**: além de mês/trimestre/ano/planejado, comparativo por categoria (mês × anterior × média de 3 meses × mesmo mês do ano anterior).
+- ✅ **Exclusão da própria conta** (Configurações → Minha privacidade): mostra antes o que será apagado e exige digitar EXCLUIR. Espaços em que a pessoa é a única com login são apagados; nos compartilhados, só os dados pessoais dela (com a auditoria desses itens e os comprovantes) — o histórico compartilhado é preservado.
+- ✅ **Convite por e-mail** (opcional): enviado pelo Supabase Auth; o link continua disponível para copiar. Requer configuração — veja `docs/CONFIGURACAO-EMAIL.md`.
+- ✅ **PWA**: atalhos do ícone (nova transação, calendário, previsão, importar) e menu sem itens "em breve".
+- ⏳ **Notificações push**: não implementadas (os alertas continuam dentro do app). Exigem chaves VAPID, armazenamento de inscrições e um agendador no servidor.
+- ⏳ Importação de outros formatos (QIF, PDF de fatura) e conexão automática com bancos (Open Finance): fora do escopo.
 
 ## Como testar
 
 ```bash
 cd finance-hub
 npm install
-npm test           # 126 testes (cálculos + Postgres real via PGlite: migração, RLS, regras)
+npm test           # 147 testes (cálculos + Postgres real via PGlite: migração, RLS, regras)
 npm run typecheck
 npm run lint
 npm run build
@@ -57,9 +60,10 @@ Testes de destaque:
 - `tests/schedule.test.ts` — recorrências, dia 31, parcelas, faturas.
 - `tests/forecast-couple.test.ts` — previsão de saldo, contribuição do casal, transferência para a conta do apartamento.
 - `tests/phase3.test.ts` — faturas (FIFO, parcial, vencida), limite, simulador, metas e projeção, reserva de emergência, assinaturas (anual x caixa, cancelamento, reajustes), calendário sem duplicidade e alertas.
-- `tests/db/rls.test.ts` — isolamento entre espaços, transações pessoais invisíveis ao parceiro sem permissão, leitor não escreve, duplicidade de recorrência, mês fechado, reserva não pode ser despesa.
+- `tests/phase4.test.ts` — projeção de caixa (caso 5.449,00 / despesas / aportes), os 5 cenários de exemplo, CSV/OFX, datas e valores brasileiros, impressão digital, sugestão de categoria, comparativo histórico.
+- `tests/db/rls.test.ts` — (Fase 4) importação sem duplicidade e isolada por espaço, exclusão de conta (só dados pessoais em espaço compartilhado; espaço inteiro quando é a única pessoa, mesmo com mês fechado); isolamento entre espaços, transações pessoais invisíveis ao parceiro sem permissão, leitor não escreve, duplicidade de recorrência, mês fechado, reserva não pode ser despesa.
 
 Teste manual: configure o Supabase (README), crie a conta, crie o espaço com o plano de exemplo e confira o Planejamento (renda 5.449,00, despesas 3.229,75, não alocado 0,00).
 
 ### Limitação conhecida da verificação
-Os testes de integração rodam contra um Postgres real (PGlite) com as migrações reais (inclusive metas, assinaturas e comprovantes), mas **a interface autenticada não foi testada ponta a ponta contra um Supabase em execução** neste ambiente (as imagens/binários do Supabase não puderam ser baixados). Foram verificados: build de produção, redirecionamento de rotas protegidas, cabeçalhos de segurança e renderização das telas de login/cadastro e das telas da Fase 3 (com dados fictícios, sem banco) em desktop e celular. O envio de comprovantes depende do Storage do Supabase e não pôde ser exercitado aqui.
+Os testes de integração rodam contra um Postgres real (PGlite) com as migrações reais (inclusive metas, assinaturas e comprovantes), mas **a interface autenticada não foi testada ponta a ponta contra um Supabase em execução** neste ambiente (as imagens/binários do Supabase não puderam ser baixados). Foram verificados: build de produção, redirecionamento de rotas protegidas, cabeçalhos de segurança e renderização das telas de login/cadastro e das telas das Fases 3 e 4 (com dados fictícios, sem banco) em desktop e celular. Não puderam ser exercitados aqui: envio de comprovantes (Storage), envio de e-mail de convite (Auth/SMTP) e a exclusão de `auth.users` pela função `delete_my_account` num Supabase real (testada no PGlite com um `auth.users` simulado).

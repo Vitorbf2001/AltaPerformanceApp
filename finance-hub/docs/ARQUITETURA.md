@@ -66,6 +66,7 @@ finance-hub/
 | `budget_items` | Orçamento por mês e categoria, com seção (despesas / distribuição) e ordem |
 | `month_closings` | Fechamento mensal: snapshot imutável da regra, rendas e prestação de contas |
 | `audit_log` | Auditoria automática (trigger) de inserções, edições e exclusões |
+| `imports` | Histórico de importações de extrato (arquivo, conta, linhas importadas, repetidas e ignoradas). Lançamentos importados têm `import_id` |
 
 Dinheiro: **`bigint` em centavos** em todas as colunas. Datas financeiras: `date` (sem fuso); "hoje" é calculado em `America/Bahia`.
 
@@ -90,12 +91,13 @@ Dinheiro: **`bigint` em centavos** em todas as colunas. Datas financeiras: `date
 - **Comprovantes:** bucket privado; leitura só se a transação dona do arquivo for visível ao usuário (RLS), limite de 5 MB e tipos permitidos.
 - **Headers:** CSP restritiva (somente o próprio domínio e o Supabase), HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`.
 - **Validação** com zod nas Server Actions + constraints no banco. Exportação CSV neutraliza injeção de fórmulas.
+- **Exclusão de conta:** `account_deletion_preview()` e `delete_my_account('EXCLUIR')` (security definer) apagam os dados do próprio usuário e o login; comprovantes são removidos do Storage antes.
 - **Sem segredos no cliente:** apenas URL e chave anon (públicas por design). Nenhuma `service_role` no app.
 - **Service worker** não armazena dados financeiros em cache (apenas assets estáticos e a página offline).
 
 ## Telas e navegação
 
-- **Seções:** Início, Transações, Planejamento, Calendário, Fixas e recorrentes, Assinaturas, Contas, Cartões, Metas e reservas, Finanças do Casal, Relatórios, Configurações.
+- **Seções:** Início, Transações, Planejamento, Calendário, Fixas e recorrentes, Assinaturas, Contas, Cartões, Metas e reservas, Finanças do Casal, Relatórios, Previsão e simulador, Importar extrato, Configurações.
 - **Alertas (sino no topo):** calculados a cada carregamento — contas vencidas e a vencer (antecedência da regra), renovações anuais, faturas a vencer/vencidas, uso do limite ≥ 80%, categorias acima do orçamento. Notificações push: etapa posterior.
 - **Desktop:** sidebar com todas as seções, botão "Nova transação", seletor de espaço, tema.
 - **Celular:** barra inferior com Início, Transações, **+** (registrar), Planejamento, Relatórios; menu superior para as demais seções.

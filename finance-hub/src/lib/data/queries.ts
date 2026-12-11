@@ -235,3 +235,35 @@ export function filterAccountsByView(accounts: AccountRow[], view: ViewMode, ctx
 export function last12(month: MonthKey): { from: MonthKey; to: MonthKey } {
   return { from: addMonthsToMonth(month, -11), to: month };
 }
+
+export interface ImportRow {
+  id: string;
+  account_id: string | null;
+  file_name: string;
+  format: "csv" | "ofx";
+  total_rows: number;
+  imported_rows: number;
+  skipped_duplicates: number;
+  skipped_other: number;
+  created_at: string;
+}
+
+export const loadImports = cache(async (spaceId: string): Promise<ImportRow[]> => {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("imports")
+    .select("id, account_id, file_name, format, total_rows, imported_rows, skipped_duplicates, skipped_other, created_at")
+    .eq("space_id", spaceId)
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (error) throw new Error(error.message);
+  return (data ?? []) as ImportRow[];
+});
+
+/** Impressões digitais já importadas (visíveis ao usuário), para marcar linhas repetidas na prévia. */
+export const loadImportFingerprints = cache(async (spaceId: string): Promise<string[]> => {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("transactions").select("import_fingerprint").eq("space_id", spaceId).not("import_fingerprint", "is", null).limit(20000);
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((r) => r.import_fingerprint as string);
+});

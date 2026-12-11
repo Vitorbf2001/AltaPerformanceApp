@@ -13,7 +13,7 @@
 | 9 | Regras financeiras como funções puras | Testáveis sem banco/UI; a mesma função alimenta dashboard, planejamento e fechamento. |
 | 10 | Testes de banco com PGlite | Postgres real em WASM: as migrações e as políticas RLS são executadas de verdade nos testes, sem Docker. |
 | 11 | Saldos calculados no servidor a partir de todas as transações visíveis | Volume de um casal é pequeno (milhares de linhas); evita inconsistência entre visões. Otimização futura: views materializadas/`security_invoker`. |
-| 12 | Convite por link (copiar e enviar) | Envio de e-mail transacional exige provedor SMTP configurado; o link é amarrado ao e-mail convidado e expira. |
+| 12 | Convite por link (copiar e enviar); e-mail opcional (Fase 4) | O link é amarrado ao e-mail convidado e expira. O envio por e-mail usa o próprio Supabase Auth (link de acesso), sem chave de serviço; exige SMTP próprio em produção. |
 | 13 | Gráficos de barras horizontais em vez de pizza | Comparação de categorias mais legível; paleta categórica fixa validada para daltonismo; vermelho reservado para "acima do orçamento". |
 | 14 | Service worker sem cache de dados | Dados financeiros sempre da rede; nada sensível fica no aparelho. |
 | 15 | Mês fechado bloqueado por trigger | Garante histórico imutável; correções entram como ajuste/estorno em mês aberto. |
@@ -23,3 +23,10 @@
 | 19 | Reserva de emergência com alvo dinâmico | Meses × despesas essenciais (histórico ou orçamento), recalculado automaticamente; valor fixo opcional. |
 | 20 | Alertas calculados, não armazenados | Sempre coerentes com os dados; push fica para etapa posterior. |
 | 21 | Upload de comprovante direto do navegador ao Storage | O arquivo não passa pelo servidor do app; RLS do Storage + validação do caminho no banco garantem isolamento. |
+| 22 | Projeção: por categoria vale o maior entre planejado e conhecido | O orçamento de Mercado já "cobre" a compra no cartão; somar os dois contaria a mesma despesa duas vezes. |
+| 23 | Simulador 100% no navegador, sobre uma base serializável | Recalcula instantaneamente e é impossível gravar por acidente; "Aplicar" usa as mesmas ações do app, com confirmação. |
+| 24 | Arquivo de extrato lido no navegador; servidor recebe só as linhas confirmadas | Menos dados sensíveis trafegando; a impressão digital é recalculada no servidor e o banco garante unicidade (`ON CONFLICT DO NOTHING`). |
+| 25 | Linhas que parecem transferência começam como "Ignorar" | Pagamento de fatura, aplicação e transferência entre contas próprias não são receita nem despesa (evita contagem dupla). |
+| 26 | Exclusão de conta via função `security definer` no banco | Dispensa `service_role` no app. A pessoa permanece como "sem login" nos espaços compartilhados para não quebrar históricos e fechamentos; dados pessoais são apagados. |
+| 27 | Autoria de lançamentos (`created_by`/`updated_by`) sem chave estrangeira | O trigger de validação grava `updated_by` em toda atualização, o que impediria `on delete set null`; o campo é informativo, como `audit_log.actor`. |
+| 28 | Push adiado | Exige VAPID, tabela de inscrições e agendador (cron) no servidor; os alertas dentro do app cobrem o uso diário. |

@@ -2,7 +2,9 @@
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { createClient as createBareClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { requireSupabaseEnv } from "@/lib/supabase/env";
 import { getUser, SPACE_COOKIE, VIEW_COOKIE, type ViewMode } from "@/lib/data/context";
 import { currentMonth, monthStart } from "@/lib/finance/dates";
 import { dbError, done, fail, parseOrFail, withContext, zUuid, type ActionResult } from "./util";
@@ -112,9 +114,9 @@ export async function removeMember(id: string): Promise<ActionResult> {
 }
 
 /** Gera um convite vinculado a uma pessoa do espaço. O link deve ser enviado ao e-mail convidado. */
-export async function createInvite(input: { memberId: string; email: string; role: "editor" | "viewer" }): Promise<ActionResult<{ url: string }>> {
+export async function createInvite(input: { memberId: string; email: string; role: "editor" | "viewer"; sendEmail?: boolean }): Promise<ActionResult<{ url: string; emailed: boolean; emailError?: string }>> {
   const parsed = parseOrFail(
-    z.object({ memberId: zUuid, email: z.string().trim().toLowerCase().email("E-mail inválido."), role: z.enum(["editor", "viewer"]) }),
+    z.object({ memberId: zUuid, email: z.string().trim().toLowerCase().email("E-mail inválido."), role: z.enum(["editor", "viewer"]), sendEmail: z.boolean().optional() }),
     input,
   );
   if ("error" in parsed) return fail(parsed.error);
@@ -131,7 +133,28 @@ export async function createInvite(input: { memberId: string; email: string; rol
   if (error) return fail(dbError(error));
   await supabase.from("space_members").update({ email: parsed.data.email }).eq("id", member.id);
   const site = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-  return done({ url: `${site}/convite/${data.token}` }, "Convite criado.");
+  const url = `${site}/convite/${data.token}`;
+  if (!parsed.data.sendEmail) return done({ url, emailed: false }, "Convite criado.");
+  const emailError = await sendInviteEmail(parsed.data.email, member.display_name, `/convite/${data.token}`, site);
+  return done({ url, emailed: !emailError, emailError: emailError ?? undefined }, emailError ? "Convite criado (e-mail não enviado)." : "Convite criado e enviado por e-mail.");
+}
+
+/**
+ * Envia o convite pelo e-mail do próprio Supabase Auth (link de acesso sem senha). Usa um cliente
+ * sem sessão para não interferir na sessão de quem convida. Quem recebe entra (ou cria a conta)
+ * pelo link e cai direto na página do convite. Requer o modelo de e-mail "Magic Link"/"Confirm signup"
+ * ajustado e, em produção, SMTP próprio (o SMTP padrão do Supabase só entrega para a equipe do projeto).
+ */
+async function sendInviteEmail(email: string, name: string, path: string, site: string): Promise<string | null> {
+  const env = requireSupabaseEnv();
+  const client = createBareClient(env.url, env.anonKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, flowType: "implicit" } });
+  const { error } = await client.auth.signInWithOtp({
+    email,
+    options: { shouldCreateUser: true, data: { display_name: name }, emailRedirectTo: `${site}/auth/callback?next=${encodeURIComponent(path)}` },
+  });
+  if (!error) return null;
+  if (/rate limit/i.test(error.message)) return "limite de envio de e-mails do Supabase atingido; tente mais tarde ou envie o link manualmente";
+  return error.message;
 }
 
 export async function revokeInvite(id: string): Promise<ActionResult> {

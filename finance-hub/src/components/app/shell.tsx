@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTransition } from "react";
 import { Plus, Menu, LogOut, Check, Wallet } from "lucide-react";
-import { NAV, UPCOMING, MOBILE_NAV } from "./nav";
+import { NAV, MOBILE_NAV } from "./nav";
 import { AlertsBell } from "./alerts-bell";
 import type { AppAlert } from "@/lib/finance/calendar";
 import { useAppData } from "./app-data";
@@ -90,15 +90,6 @@ export function AppShell({ children, spaceName, spaces, spaceId, userName, view,
             </Link>
           ))}
         </nav>
-        <div className="mt-6 px-2.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground/70">Próximas fases</div>
-        <ul className="mt-1 flex flex-col">
-          {UPCOMING.map((u) => (
-            <li key={u.label} className="flex items-center gap-2.5 px-2.5 py-1.5 text-xs text-muted-foreground/60" title={`Disponível na ${u.phase}`}>
-              <u.icon className="size-3.5" /> {u.label}
-              <span className="ml-auto rounded bg-muted px-1 text-[9px]">{u.phase}</span>
-            </li>
-          ))}
-        </ul>
         <div className="mt-auto flex items-center justify-between border-t pt-3">
           <span className="truncate text-xs text-muted-foreground">{userName}</span>
           <ThemeToggle />

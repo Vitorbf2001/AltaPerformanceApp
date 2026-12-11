@@ -11,6 +11,7 @@ const root = path.resolve(import.meta.dirname, "../..");
 const stub = readFileSync(path.join(root, "tests/db/supabase-stub.sql"), "utf8");
 const migration = readFileSync(path.join(root, "supabase/migrations/20261211000001_init.sql"), "utf8");
 const phase3 = readFileSync(path.join(root, "supabase/migrations/20261212000001_fase3.sql"), "utf8");
+const phase4 = readFileSync(path.join(root, "supabase/migrations/20261213000001_fase4.sql"), "utf8");
 
 const VITOR = "11111111-1111-1111-1111-111111111111";
 const GIULIA = "22222222-2222-2222-2222-222222222222";
@@ -66,6 +67,7 @@ beforeAll(async () => {
   await db.exec(stub);
   await db.exec(migration);
   await db.exec(phase3);
+  await db.exec(phase4);
   await db.exec(`insert into auth.users (id, email) values
     ('${VITOR}', 'vitor@example.com'), ('${GIULIA}', 'giulia@example.com'), ('${MALLORY}', 'mallory@example.com');`);
   space = (await one<{ create_space: string }>(VITOR, "select create_space('Casa', 'Vitor')")).create_space;
@@ -331,5 +333,72 @@ describe("Fase 3 — metas, assinaturas e comprovantes", () => {
     const t = await insertTx(VITOR, { category_id: cat["Mercado"], account_id: aptoAcc });
     await as(VITOR, "update transactions set receipt_path = $1 where id = $2", [`${space}/${t.id}/nota.pdf`, t.id]);
     await expect(as(VITOR, "update transactions set receipt_path = $1 where id = $2", [`${space}/outra/nota.pdf`, t.id])).rejects.toThrow(/comprovante inválido/);
+  });
+});
+
+describe("Fase 4 — importação de extratos", () => {
+  it("histórico por espaço; impressão digital impede importar a mesma linha duas vezes", async () => {
+    const imp = await one<{ id: string }>(VITOR, "insert into imports (space_id, account_id, file_name, format, total_rows) values ($1, $2, 'extrato.csv', 'csv', 2) returning id", [space, aptoAcc]);
+    await insertTx(VITOR, { account_id: aptoAcc, category_id: cat["Mercado"], import_id: imp.id, import_fingerprint: "apto|2026-12-05|-1000|mercado" });
+    await expect(insertTx(VITOR, { account_id: aptoAcc, category_id: cat["Mercado"], import_id: imp.id, import_fingerprint: "apto|2026-12-05|-1000|mercado" })).rejects.toThrow(/duplicate|transactions_unique_import/);
+    // ON CONFLICT DO NOTHING (usado pelo app) ignora a repetida sem erro
+    const again = await as(
+      VITOR,
+      `insert into transactions (space_id, type, status, amount_cents, description, scope, owner_member_id, responsible_member_id, transaction_date, competence_date, paid_date, account_id, import_fingerprint)
+       values ($1, 'expense', 'paid', 1000, 'mercado', 'shared', $2, $2, '2026-12-05', '2026-12-05', '2026-12-05', $3, 'apto|2026-12-05|-1000|mercado')
+       on conflict (space_id, import_fingerprint) do nothing returning id`,
+      [space, vitorMember, aptoAcc],
+    );
+    expect(again).toEqual([]);
+    expect(await as(MALLORY, "select id from imports")).toEqual([]);
+    await expect(as(MALLORY, "insert into imports (space_id, file_name, format) values ($1, 'x.csv', 'csv')", [space])).rejects.toThrow(/row-level security/);
+  });
+
+  it("lançamento não pode apontar para importação de outro espaço", async () => {
+    const other = (await one<{ create_space: string }>(MALLORY, "select create_space('Outro', 'M')")).create_space;
+    const imp = await one<{ id: string }>(MALLORY, "insert into imports (space_id, file_name, format) values ($1, 'm.ofx', 'ofx') returning id", [other]);
+    await expect(insertTx(VITOR, { account_id: aptoAcc, category_id: cat["Mercado"], import_id: imp.id })).rejects.toThrow(/Importação inválida/);
+  });
+});
+
+describe("Fase 4 — exclusão da própria conta", () => {
+  it("exige confirmação", async () => {
+    await expect(as(GIULIA, "select delete_my_account('sim')")).rejects.toThrow(/Confirmação inválida/);
+  });
+
+  it("em espaço compartilhado: apaga só os dados pessoais e mantém o histórico compartilhado", async () => {
+    const personal = await insertTx(GIULIA, { scope: "personal", owner_member_id: giuliaMember, responsible_member_id: giuliaMember, category_id: cat["Lazer"], account_id: null, description: "pessoal giulia" });
+    const shared = await insertTx(GIULIA, { owner_member_id: giuliaMember, responsible_member_id: giuliaMember, category_id: cat["Mercado"], account_id: aptoAcc, description: "mercado giulia" });
+    const preview = await one<{ account_deletion_preview: { spaces_deleted: string[]; spaces_left: string[]; personal_transactions: number } }>(GIULIA, "select account_deletion_preview()");
+    expect(preview.account_deletion_preview.spaces_left).toEqual(["Casa"]);
+    expect(preview.account_deletion_preview.spaces_deleted).toEqual([]);
+    expect(Number(preview.account_deletion_preview.personal_transactions)).toBeGreaterThanOrEqual(1);
+
+    await as(GIULIA, "select delete_my_account('EXCLUIR')");
+    expect(await as(null, "select id from auth.users where id = $1", [GIULIA])).toEqual([]);
+    expect(await as(null, "select id from transactions where id = $1", [personal.id])).toEqual([]);
+    expect(await as(null, "select id from audit_log where row_id = $1", [personal.id])).toEqual([]);
+    expect((await as(VITOR, "select id from transactions where id = $1", [shared.id])).length).toBe(1);
+    const m = await one<{ user_id: string | null; email: string | null }>(VITOR, "select user_id, email from space_members where id = $1", [giuliaMember]);
+    expect(m).toEqual({ user_id: null, email: null });
+    expect((await one<{ role: string }>(VITOR, "select role from space_members where id = $1", [vitorMember])).role).toBe("owner");
+  });
+
+  it("única pessoa com login: o espaço inteiro é apagado, mesmo com mês fechado", async () => {
+    const other = (await one<{ id: string }>(MALLORY, "select id from spaces where name = 'Outro'")).id;
+    const mm = (await one<{ id: string }>(MALLORY, "select my_member_id($1) as id", [other])).id;
+    const acc = await one<{ id: string }>(MALLORY, "insert into accounts (space_id, name, scope, owner_member_id) values ($1, 'Conta', 'personal', $2) returning id", [other, mm]);
+    await as(
+      MALLORY,
+      "insert into transactions (space_id, type, status, amount_cents, description, scope, owner_member_id, responsible_member_id, transaction_date, competence_date, paid_date, account_id) values ($1, 'expense', 'paid', 500, 'x', 'personal', $2, $2, '2026-10-05', '2026-10-05', '2026-10-05', $3)",
+      [other, mm, acc.id],
+    );
+    await as(MALLORY, "insert into month_closings (space_id, month, snapshot) values ($1, '2026-10-01', '{}')", [other]);
+    await as(MALLORY, "select delete_my_account('EXCLUIR')");
+    expect(await as(null, "select id from spaces where id = $1", [other])).toEqual([]);
+    expect(await as(null, "select id from transactions where space_id = $1", [other])).toEqual([]);
+    expect(await as(null, "select id from auth.users where id = $1", [MALLORY])).toEqual([]);
+    // a trava de mês fechado continua valendo fora da exclusão
+    expect(await as(null, "select current_setting('app.deleting_account', true) as v")).toEqual([{ v: "" }]);
   });
 });

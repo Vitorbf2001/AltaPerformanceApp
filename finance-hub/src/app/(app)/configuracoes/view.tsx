@@ -11,6 +11,7 @@ import { Field, Input, NativeSelect } from "@/components/ui/input";
 import { useRun } from "@/components/app/tx-actions";
 import { ThemeToggle } from "@/components/app/theme";
 import { addMember, createInvite, removeMember, renameSpace, revokeInvite, updateMember } from "@/lib/actions/space";
+import { accountDeletionPreview, deleteMyAccount, type DeletionPreview } from "@/lib/actions/account";
 import { deleteCategory, restoreCategory, saveCategory } from "@/lib/actions/categories";
 import type { CategoryRow, Member } from "@/lib/data/rows";
 
@@ -83,9 +84,7 @@ export function SettingsView(p: {
                 </a>
               </Button>
             </div>
-            <p className="text-[11px] text-muted-foreground">
-              Exclusão definitiva da conta: ainda não automatizada (exige função de servidor com chave de serviço — planejada). Por ora, um administrador pode remover você do espaço, e a conta pode ser apagada no painel do Supabase.
-            </p>
+            <DeleteAccount />
           </CardContent>
         </Card>
       </div>
@@ -259,12 +258,15 @@ function CatItem({ c, canWrite, onEdit }: { c: CategoryRow; canWrite: boolean; o
 function InviteForm({ member }: { member: Member }) {
   const [email, setEmail] = useState(member.email ?? "");
   const [role, setRole] = useState<"editor" | "viewer">("editor");
+  const [sendEmail, setSendEmail] = useState(true);
   const [url, setUrl] = useState<string | null>(null);
+  const [emailNote, setEmailNote] = useState<string | null>(null);
   const { pending, run } = useRun();
   if (url)
     return (
       <div className="flex flex-col gap-3">
-        <p className="text-sm">Envie este link para {email} (WhatsApp, e-mail...). O envio automático de e-mail ainda não está integrado.</p>
+        {emailNote ? <p className="text-sm">{emailNote}</p> : null}
+        <p className="text-sm text-muted-foreground">Você também pode enviar este link para {email} (WhatsApp, e-mail...). Ele só funciona para esse e-mail.</p>
         <div className="flex gap-2">
           <Input readOnly value={url} onFocus={(e) => e.currentTarget.select()} />
           <Button
@@ -284,8 +286,13 @@ function InviteForm({ member }: { member: Member }) {
       onSubmit={(e) => {
         e.preventDefault();
         run(async () => {
-          const r = await createInvite({ memberId: member.id, email, role });
-          if (r.ok && r.data) setUrl(r.data.url);
+          const r = await createInvite({ memberId: member.id, email, role, sendEmail });
+          if (r.ok && r.data) {
+            setUrl(r.data.url);
+            setEmailNote(
+              !sendEmail ? null : r.data.emailed ? `E-mail enviado para ${email}. O link do e-mail leva direto ao convite.` : `Não foi possível enviar o e-mail (${r.data.emailError ?? "erro"}).`,
+            );
+          }
           return r;
         });
       }}
@@ -299,8 +306,15 @@ function InviteForm({ member }: { member: Member }) {
           <option value="viewer">Visualizador — somente leitura</option>
         </NativeSelect>
       </Field>
+      <label className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-sm">
+        <span>
+          Enviar o convite por e-mail
+          <span className="block text-[11px] text-muted-foreground">Pelo e-mail do Supabase. Em produção, exige SMTP próprio configurado (veja a documentação).</span>
+        </span>
+        <Switch checked={sendEmail} onCheckedChange={setSendEmail} />
+      </label>
       <Button type="submit" disabled={pending}>
-        <Link2 /> Gerar link de convite
+        <Link2 /> {sendEmail ? "Gerar link e enviar" : "Gerar link de convite"}
       </Button>
     </form>
   );
@@ -392,5 +406,73 @@ function CategoryForm({ cat, parents, onDone }: { cat: CategoryRow | null; paren
         Salvar
       </Button>
     </form>
+  );
+}
+
+function DeleteAccount() {
+  const [open, setOpen] = useState(false);
+  const [preview, setPreview] = useState<DeletionPreview | null>(null);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function start() {
+    setOpen(true);
+    setText("");
+    setPreview(null);
+    const r = await accountDeletionPreview();
+    if (!r.ok) {
+      toast.error(r.error);
+      setOpen(false);
+    } else setPreview(r.data ?? null);
+  }
+  return (
+    <>
+      <Button variant="ghost" size="sm" className="self-start text-negative hover:text-negative" onClick={start}>
+        <Trash2 /> Excluir minha conta
+      </Button>
+      <Dialog open={open} onOpenChange={(o) => !busy && setOpen(o)}>
+        <DialogContent title="Excluir minha conta" description="Exclusão definitiva. Exporte seus dados antes, se quiser guardá-los.">
+          {!preview ? (
+            <p className="text-sm text-muted-foreground">Calculando o que será apagado…</p>
+          ) : (
+            <div className="flex flex-col gap-3 text-sm">
+              {preview.spaces_deleted.length ? (
+                <p>
+                  <strong>Apagados por completo</strong> (você é a única pessoa com acesso): {preview.spaces_deleted.join(", ")}.
+                </p>
+              ) : null}
+              {preview.spaces_left.length ? (
+                <p>
+                  <strong>Em {preview.spaces_left.join(", ")}</strong>: seus {preview.personal_transactions} lançamento(s) pessoais, recorrências, metas e contas pessoais são apagados. O histórico
+                  compartilhado é mantido, e você continua listado como &quot;pessoa sem login&quot; para preservar as divisões já feitas.
+                </p>
+              ) : null}
+              {preview.receipts ? <p>{preview.receipts} comprovante(s) serão apagados do armazenamento.</p> : null}
+              <p>Seu login e seu perfil são excluídos. Esta ação não pode ser desfeita.</p>
+              <Field label='Digite EXCLUIR para confirmar'>
+                <Input value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" />
+              </Field>
+              <div className="flex justify-end gap-2">
+                <Button variant="ghost" disabled={busy} onClick={() => setOpen(false)}>
+                  Cancelar
+                </Button>
+                <Button
+                  variant="destructive"
+                  disabled={text !== "EXCLUIR" || busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    const r = await deleteMyAccount(text);
+                    // Em caso de sucesso, a ação redireciona para a tela de entrada.
+                    setBusy(false);
+                    if (r && !r.ok) toast.error(r.error);
+                  }}
+                >
+                  {busy ? "Excluindo…" : "Excluir definitivamente"}
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

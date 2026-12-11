@@ -92,3 +92,39 @@ export function CategoryBars({ data, height }: { data: Array<{ name: string; val
     </ResponsiveContainer>
   );
 }
+
+/**
+ * Projeção de caixa: saldo total e saldo livre (após aportes). Com cenário, as linhas do
+ * cenário aparecem tracejadas na mesma cor — a cor segue a grandeza, o traço indica "simulado".
+ */
+export function ProjectionLines({
+  data,
+  withScenario,
+  height = 280,
+}: {
+  data: Array<{ month: string; balance: number; free: number; sBalance?: number; sFree?: number }>;
+  withScenario: boolean;
+  height?: number;
+}) {
+  const dot = (color: string) => ({ r: 3, strokeWidth: 2, stroke: "var(--card)", fill: color });
+  return (
+    <ResponsiveContainer width="100%" height={height}>
+      <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+        <CartesianGrid vertical={false} stroke="var(--border)" />
+        <XAxis dataKey="month" tickFormatter={monthTick} {...axis} />
+        <YAxis tickFormatter={compact} width={52} {...axis} />
+        <ReferenceLine y={0} stroke="var(--muted-foreground)" strokeDasharray="3 3" />
+        <Tooltip content={<TooltipBox labelFormatter={(l) => formatMonthLabel(l)} />} />
+        <Legend iconType="plainline" iconSize={14} wrapperStyle={{ fontSize: 12 }} />
+        <Line type="monotone" dataKey="balance" name="Saldo total" stroke="var(--series-1)" strokeWidth={2} dot={dot("var(--series-1)")} activeDot={{ r: 5 }} />
+        <Line type="monotone" dataKey="free" name="Livre (após aportes)" stroke="var(--series-2)" strokeWidth={2} dot={dot("var(--series-2)")} activeDot={{ r: 5 }} />
+        {withScenario ? (
+          <>
+            <Line isAnimationActive={false} type="monotone" dataKey="sBalance" name="Saldo total — cenário" stroke="var(--series-1)" strokeWidth={2} strokeDasharray="5 4" dot={false} activeDot={{ r: 5 }} />
+            <Line isAnimationActive={false} type="monotone" dataKey="sFree" name="Livre — cenário" stroke="var(--series-2)" strokeWidth={2} strokeDasharray="5 4" dot={false} activeDot={{ r: 5 }} />
+          </>
+        ) : null}
+      </LineChart>
+    </ResponsiveContainer>
+  );
+}

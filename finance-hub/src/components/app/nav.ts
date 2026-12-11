@@ -18,13 +18,9 @@ export const NAV: NavItem[] = [
   { href: "/metas", label: "Metas e reservas", icon: Flag },
   { href: "/casal", label: "Finanças do Casal", icon: HeartHandshake },
   { href: "/relatorios", label: "Relatórios", icon: BarChart3 },
+  { href: "/previsao", label: "Previsão e simulador", icon: FlaskConical },
+  { href: "/importar", label: "Importar extrato", icon: Upload },
   { href: "/configuracoes", label: "Configurações", icon: Settings },
-];
-
-/** Módulos das próximas fases — exibidos como "em breve", sem links falsos. */
-export const UPCOMING: Array<{ label: string; icon: LucideIcon; phase: string }> = [
-  { label: "Simulador de cenários", icon: FlaskConical, phase: "Fase 4" },
-  { label: "Importar extratos", icon: Upload, phase: "Fase 4" },
 ];
 
 export const MOBILE_NAV = ["/inicio", "/transacoes", "/planejamento", "/relatorios"];
